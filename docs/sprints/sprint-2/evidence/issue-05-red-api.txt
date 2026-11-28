@@ -1,0 +1,167 @@
+# Issue 05 / #80 F-14 Transaction search and filtering - RED evidence
+# Branch: SP2-05-F14-transaction-search  Base: sprint2-staging e2893db  RED test commit: 796ae0e
+# Command: cd server && npx vitest run tests/f14-transaction-search.api.test.ts
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline before this test: 82/82 existing tests passed in the same environment.
+# Expected failure reason: GET /api/transactions/search does not exist, so the request reaches GET /api/transactions/:transactionId
+# and is rejected with 400. TEST-85 is a regression guard for the unchanged Sprint 1 list and is expected to pass before and after.
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ❯ tests/f14-transaction-search.api.test.ts (8 tests | 7 failed) 749ms
+   × F-14 transaction search and filtering > TEST-78 returns the user's transactions newest first in pages of 20 (AC-83) 79ms
+     → expected 200 "OK", got 400 "Bad Request"
+   × F-14 transaction search and filtering > TEST-79 applies each filter with inclusive date and amount edges and case-insensitive note text (AC-84) 66ms
+     → expected 200 "OK", got 400 "Bad Request"
+   × F-14 transaction search and filtering > TEST-80 matches an account as source, receiving account or allocation line, including archived accounts (AC-84) 61ms
+     → expected 200 "OK", got 400 "Bad Request"
+   × F-14 transaction search and filtering > TEST-81 combines filters with AND (AC-85) 51ms
+     → expected 200 "OK", got 400 "Bad Request"
+   × F-14 transaction search and filtering > TEST-82 returns disjoint ordered pages that cover the result, and an empty page past the end (AC-86) 49ms
+     → expected 200 "OK", got 400 "Bad Request"
+   × F-14 transaction search and filtering > TEST-83 rejects invalid parameters and inverted ranges (AC-87) 46ms
+     → expected { Object (error) } to deeply equal { Object (error) }
+   × F-14 transaction search and filtering > TEST-84 never returns another user's transactions and enforces role and authentication (AC-88) 48ms
+     → expected 200 "OK", got 400 "Bad Request"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-78 returns the user's transactions newest first in pages of 20 (AC-83)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ tests/f14-transaction-search.api.test.ts:161:46
+    159|   it("TEST-78 returns the user's transactions newest first in pages of…
+    160|     const token = await login(emails.user);
+    161|     const response = await search(token, "").expect(200);
+       |                                              ^
+    162| 
+    163|     expect(response.body).toMatchObject({ page: 1, pageSize: 20, total…
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-79 applies each filter with inclusive date and amount edges and case-insensitive note text (AC-84)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ idsFor tests/f14-transaction-search.api.test.ts:154:65
+    152| 
+    153| async function idsFor(token: string, query: string) {
+    154|   const response = await search(token, `${query}&pageSize=100`).expect…
+       |                                                                 ^
+    155|   return response.body.items.map((item: { id: number }) => item.id);
+    156| }
+ ❯ tests/f14-transaction-search.api.test.ts:173:18
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-80 matches an account as source, receiving account or allocation line, including archived accounts (AC-84)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ idsFor tests/f14-transaction-search.api.test.ts:154:65
+    152| 
+    153| async function idsFor(token: string, query: string) {
+    154|   const response = await search(token, `${query}&pageSize=100`).expect…
+       |                                                                 ^
+    155|   return response.body.items.map((item: { id: number }) => item.id);
+    156| }
+ ❯ tests/f14-transaction-search.api.test.ts:189:29
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-81 combines filters with AND (AC-85)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ idsFor tests/f14-transaction-search.api.test.ts:154:65
+    152| 
+    153| async function idsFor(token: string, query: string) {
+    154|   const response = await search(token, `${query}&pageSize=100`).expect…
+       |                                                                 ^
+    155|   return response.body.items.map((item: { id: number }) => item.id);
+    156| }
+ ❯ tests/f14-transaction-search.api.test.ts:200:23
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-82 returns disjoint ordered pages that cover the result, and an empty page past the end (AC-86)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ tests/f14-transaction-search.api.test.ts:210:72
+    208|     const pages = [];
+    209|     for (const page of [1, 2, 3, 4]) {
+    210|       const response = await search(token, `pageSize=10&page=${page}`)…
+       |                                                                        ^
+    211|       expect(response.body).toMatchObject({ page, pageSize: 10, total:…
+    212|       pages.push(response.body.items.map((item: { id: number }) => ite…
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-83 rejects invalid parameters and inverted ranges (AC-87)
+AssertionError: expected { Object (error) } to deeply equal { Object (error) }
+
+- Expected
++ Received
+
+  Object {
+-   "error": "Invalid search parameter: from.",
++   "error": "A valid transaction ID is required.",
+  }
+
+ ❯ tests/f14-transaction-search.api.test.ts:227:29
+    225|     for (const [query, name] of invalid) {
+    226|       const response = await search(token, query).expect(400);
+    227|       expect(response.body).toEqual({ error: `Invalid search parameter…
+       |                             ^
+    228|     }
+    229|     expect((await search(token, "from=2026-11-20&to=2026-11-10").expec…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/f14-transaction-search.api.test.ts > F-14 transaction search and filtering > TEST-84 never returns another user's transactions and enforces role and authentication (AC-88)
+Error: expected 200 "OK", got 400 "Bad Request"
+ ❯ tests/f14-transaction-search.api.test.ts:237:76
+    235|   it("TEST-84 never returns another user's transactions and enforces r…
+    236|     const token = await login(emails.user);
+    237|     const foreign = await search(token, `accountId=${otherBankAccountI…
+       |                                                                            ^
+    238|     expect(foreign.body).toEqual({ items: [], page: 1, pageSize: 20, t…
+    239|     const ownIds = new Set(created.map((row) => row.id));
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+ Test Files  1 failed (1)
+      Tests  7 failed | 1 passed (8)
+   Start at  19:55:24
+   Duration  1.25s (transform 162ms, setup 0ms, collect 330ms, tests 749ms, environment 0ms, prepare 35ms)
+
