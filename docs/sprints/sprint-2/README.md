@@ -19,6 +19,19 @@ This file defines the rules every Sprint 2 feature shares. Each feature contract
 
 UI acceptance criteria in each contract are implemented and tested in Issue 06 (`SP2-06-ui/sprint2-screens`), per decision D-5 in the plan. API acceptance criteria are implemented and tested on the feature's own branch.
 
+UI tests added in Issue 06 (#81), all in `client/tests/sprint2-ui.test.tsx`, level Client (React Testing Library with mocked `fetch`):
+
+| Test | AC | Checks |
+|---|---|---|
+| TEST-41 | AC-48-UI | Accounts: add, rename, archive; delete shows the server's 409 message and keeps the row |
+| TEST-86 | AC-53-UI | Opening balance shows the server's BR-12 message |
+| TEST-87 | AC-59-UI | Loans given shows what is owed; a receive-form Repayment line offers only loan-given accounts and shows the BR-14 message |
+| TEST-88 | AC-66-UI | Loans taken shows what is owed; Repay offers wallets and every loan-taken account |
+| TEST-89 | AC-74-UI | Transfer: the To list excludes the From account; success, then the server's BR-12 message |
+| TEST-90 | AC-82-UI | History: edit sends the full PATCH body; delete asks for confirmation and shows a server rejection |
+| TEST-91 | AC-89-UI | History: filters build the query (a zero minimum is omitted), paging, empty state and Clear filters |
+| TEST-92 | — | `formatMoney`: two decimals, thousands separators, true minus sign |
+
 ### Requirement links
 
 Each feature traces to the Sprint 2 scope in `PROJECT_PLAN.md` ("Sprint 2: core expansion"). The Deliverable 1 SRS FR numbers are not stored in the repository, because `docs/srs.md` holds only the Lab 7 amendment. **Before this PR merges, fill the FR column below from the Deliverable 1 SRS.** The same IDs then go into the Part D traceability matrix.
