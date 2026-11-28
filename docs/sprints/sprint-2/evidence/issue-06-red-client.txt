@@ -1,0 +1,4987 @@
+# Issue 06 / #81 New UI for Sprint 2 (PMELS Charcoal) - RED evidence
+# Branch: SP2-06-ui/sprint2-screens  Base: sprint2-staging 2a13297  RED test commit: 280e777
+# Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run   (re-run at 280e777 on 28 Nov 2026 with the page dumps switched off;
+#          the first capture of the same run printed the whole rendered DOM for every failure, 27,000 lines)
+# Environment: Claude sandbox (Linux, Node v22.23.5); client tests use mocked fetch (no database).
+# Expected failure reasons: the client has no Main navigation or separate screens yet, and src/format.js does not exist.
+# The 4 passing tests (session restore, expired session, administrator, registration) are unchanged Sprint 1 regression guards.
+
+## Summary
+ ❯ tests/App.test.tsx (10 tests | 6 failed) 6135ms
+   × authentication and account UI > logs in, saves an opening bank balance and date, and logs out 1245ms
+     → Unable to find role="navigation" and name "Main"
+   × authentication and account UI > records received salary and refreshes financial history 1146ms
+     → Unable to find role="navigation" and name "Main"
+   × authentication and account UI > records a split credit-card purchase and refreshes expense history 1141ms
+     → Unable to find role="navigation" and name "Main"
+   × authentication and account UI > records a credit-card repayment and refreshes the overview 1148ms
+     → Unable to find role="navigation" and name "Main"
+   × authentication and account UI > TEST-31 displays the server's insufficient-balance repayment message 1126ms
+     → Unable to find role="navigation" and name "Main"
+   × authentication and account UI > UF-02: refreshes the bank balance card and current balance after saving an opening balance 29ms
+     → Unable to find an element with the text: Cash total. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make y
+ ❯ tests/sprint2-ui.test.tsx (9 tests | 9 failed) 1059ms
+   × Sprint 2 UI (PMELS Charcoal) > TEST-92 formats money with two decimals, thousands separators and a true minus sign 7ms
+     → Failed to load url ../src/format.js (resolved id: ../src/format.js). Does the file exist?
+   × Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests 250ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 105ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-86 shows the server's BR-12 message when an opening balance would overdraw Cash (AC-53-UI) 104ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-87 lists loans given with what is owed and shows the server's BR-14 message on a repayment (AC-59-UI) 104ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-88 lists loans taken with what is owed and offers wallets and every loan-taken account for repayment (AC-66-UI) 80ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-89 records a transfer between Cash accounts and shows the server's BR-12 message (AC-74-UI) 167ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI) 93ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+   × Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 149ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+ ❯ tests/App.test.tsx:46:11
+ ❯ tests/App.test.tsx:118:11
+ ❯ tests/App.test.tsx:158:11
+ ❯ tests/App.test.tsx:200:11
+ ❯ tests/App.test.tsx:234:11
+ ❯ tests/App.test.tsx:306:19
+ ❯ tests/sprint2-ui.test.tsx:98:75
+ ❯ tests/sprint2-ui.test.tsx:113:11
+ ❯ tests/sprint2-ui.test.tsx:144:11
+ ❯ tests/sprint2-ui.test.tsx:156:11
+ ❯ tests/sprint2-ui.test.tsx:182:11
+ ❯ tests/sprint2-ui.test.tsx:209:11
+ ❯ tests/sprint2-ui.test.tsx:238:11
+ ❯ tests/sprint2-ui.test.tsx:275:11
+ Test Files  2 failed (2)
+      Tests  15 failed | 4 passed (19)
+
+## Full run output
+
+ RUN  v2.1.9 <repo>/client
+
+ ❯ tests/App.test.tsx (10 tests | 6 failed) 6135ms
+   × authentication and account UI > logs in, saves an opening bank balance and date, and logs out 1245ms
+     → Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+   × authentication and account UI > records received salary and refreshes financial history 1146ms
+     → Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+   × authentication and account UI > records a split credit-card purchase and refreshes expense history 1141ms
+     → Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+   × authentication and account UI > records a credit-card repayment and refreshes the overview 1148ms
+     → Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+   × authentication and account UI > TEST-31 displays the server's insufficient-balance repayment message 1126ms
+     → Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+   × authentication and account UI > UF-02: refreshes the bank balance card and current balance after saving an opening balance 29ms
+     → Unable to find an element with the text: Cash total. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+...
+ ❯ tests/sprint2-ui.test.tsx (9 tests | 9 failed) 1059ms
+   × Sprint 2 UI (PMELS Charcoal) > TEST-92 formats money with two decimals, thousands separators and a true minus sign 7ms
+     → Failed to load url ../src/format.js (resolved id: ../src/format.js). Does the file exist?
+   × Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests 250ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 105ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-86 shows the server's BR-12 message when an opening balance would overdraw Cash (AC-53-UI) 104ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-87 lists loans given with what is owed and shows the server's BR-14 message on a repayment (AC-59-UI) 104ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-88 lists loans taken with what is owed and offers wallets and every loan-taken account for repayment (AC-66-UI) 80ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-89 records a transfer between Cash accounts and shows the server's BR-12 message (AC-74-UI) 167ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  Name "Wallet CASH WALLET 0 0 Not recorded":
+  ...
+
+  Name "Credit card LOAN_TAKEN CREDIT_CARD 0 0 Not recorded":
+  ...
+
+  Name "Loan from Mom LOAN_TAKEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Loan to Som LOAN_GIVEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Dining EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Groceries EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Salary INCOME OTHER 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "WALLET":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "CREDIT_CARD":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan from Mom":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan to Som":
+  ...
+
+  Name "LOAN_GIVEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Dining":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Groceries":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "INCOME":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI) 93ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+   × Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 149ms
+     → Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  Name "Wallet CASH WALLET 0 0 Not recorded":
+  ...
+
+  Name "Credit card LOAN_TAKEN CREDIT_CARD 0 0 Not recorded":
+  ...
+
+  Name "Loan from Mom LOAN_TAKEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Loan to Som LOAN_GIVEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Dining EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Groceries EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Salary INCOME OTHER 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "WALLET":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "CREDIT_CARD":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan from Mom":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan to Som":
+  ...
+
+  Name "LOAN_GIVEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Dining":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Groceries":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "INCOME":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > logs in, saves an opening bank balance and date, and logs out
+TestingLibraryElementError: Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ goTo tests/App.test.tsx:10:41
+      8| // (formatMoney: "1,250.50") changed. Each revision is listed in the I…
+      9| async function goTo(actor: ReturnType<typeof userEvent.setup>, name: s…
+     10|   await actor.click(within(await screen.findByRole("navigation", { nam…
+       |                                         ^
+     11| }
+     12| 
+ ❯ tests/App.test.tsx:46:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > records received salary and refreshes financial history
+TestingLibraryElementError: Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ goTo tests/App.test.tsx:10:41
+      8| // (formatMoney: "1,250.50") changed. Each revision is listed in the I…
+      9| async function goTo(actor: ReturnType<typeof userEvent.setup>, name: s…
+     10|   await actor.click(within(await screen.findByRole("navigation", { nam…
+       |                                         ^
+     11| }
+     12| 
+ ❯ tests/App.test.tsx:118:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > records a split credit-card purchase and refreshes expense history
+TestingLibraryElementError: Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ goTo tests/App.test.tsx:10:41
+      8| // (formatMoney: "1,250.50") changed. Each revision is listed in the I…
+      9| async function goTo(actor: ReturnType<typeof userEvent.setup>, name: s…
+     10|   await actor.click(within(await screen.findByRole("navigation", { nam…
+       |                                         ^
+     11| }
+     12| 
+ ❯ tests/App.test.tsx:158:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > records a credit-card repayment and refreshes the overview
+TestingLibraryElementError: Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ goTo tests/App.test.tsx:10:41
+      8| // (formatMoney: "1,250.50") changed. Each revision is listed in the I…
+      9| async function goTo(actor: ReturnType<typeof userEvent.setup>, name: s…
+     10|   await actor.click(within(await screen.findByRole("navigation", { nam…
+       |                                         ^
+     11| }
+     12| 
+ ❯ tests/App.test.tsx:200:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > TEST-31 displays the server's insufficient-balance repayment message
+TestingLibraryElementError: Unable to find role="navigation" and name "Main"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ goTo tests/App.test.tsx:10:41
+      8| // (formatMoney: "1,250.50") changed. Each revision is listed in the I…
+      9| async function goTo(actor: ReturnType<typeof userEvent.setup>, name: s…
+     10|   await actor.click(within(await screen.findByRole("navigation", { nam…
+       |                                         ^
+     11| }
+     12| 
+ ❯ tests/App.test.tsx:234:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  tests/App.test.tsx > authentication and account UI > UF-02: refreshes the bank balance card and current balance after saving an opening balance
+TestingLibraryElementError: Unable to find an element with the text: Cash total. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ cashCard tests/App.test.tsx:305:95
+    303| 
+    304|     expect(await screen.findByRole("cell", { name: "Bank Account" })).…
+    305|     const cashCard = () => within(screen.getByRole("region", { name: "…
+       |                                                                                               ^
+    306|     expect(within(cashCard()).getByText("0.00")).toBeInTheDocument();
+    307| 
+ ❯ tests/App.test.tsx:306:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-92 formats money with two decimals, thousands separators and a true minus sign
+Error: Failed to load url ../src/format.js (resolved id: ../src/format.js). Does the file exist?
+ ❯ loadAndTransform ../../../home/claude/repo/client/node_modules/vitest/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51969:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:98:75
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:113:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-86 shows the server's BR-12 message when an opening balance would overdraw Cash (AC-53-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:144:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-87 lists loans given with what is owed and shows the server's BR-14 message on a repayment (AC-59-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:156:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-88 lists loans taken with what is owed and offers wallets and every loan-taken account for repayment (AC-66-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:182:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-89 records a transfer between Cash accounts and shows the server's BR-12 message (AC-74-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  Name "Wallet CASH WALLET 0 0 Not recorded":
+  ...
+
+  Name "Credit card LOAN_TAKEN CREDIT_CARD 0 0 Not recorded":
+  ...
+
+  Name "Loan from Mom LOAN_TAKEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Loan to Som LOAN_GIVEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Dining EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Groceries EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Salary INCOME OTHER 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "WALLET":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "CREDIT_CARD":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan from Mom":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan to Som":
+  ...
+
+  Name "LOAN_GIVEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Dining":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Groceries":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "INCOME":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:209:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:238:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/15]⎯
+
+ FAIL  tests/sprint2-ui.test.tsx > Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "navigation" and name "Main"
+
+Here are the accessible roles:
+
+  banner:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  link:
+
+  Name "Personal Money":
+  ...
+
+  --------------------------------------------------
+  button:
+
+  Name "Log out":
+  ...
+
+  Name "Save balance":
+  ...
+
+  Name "Record received money":
+  ...
+
+  Name "Record card purchase":
+  ...
+
+  Name "Record repayment":
+  ...
+
+  --------------------------------------------------
+  main:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  region:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Financial overview":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  heading:
+
+  Name "Welcome, Demo User":
+  ...
+
+  Name "Your accounts":
+  ...
+
+  Name "Opening balance for Bank":
+  ...
+
+  Name "Receive money":
+  ...
+
+  Name "Record card payment":
+  ...
+
+  Name "Repay credit card":
+  ...
+
+  Name "Transaction history":
+  ...
+
+  --------------------------------------------------
+  article:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  strong:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  table:
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  rowgroup:
+
+  Name "":
+  ...
+
+  Name "":
+  ...
+
+  --------------------------------------------------
+  row:
+
+  Name "Name Type Subtype Opening balance Current balance As of date":
+  ...
+
+  Name "Bank CASH BANK 0 0 Not recorded":
+  ...
+
+  Name "Wallet CASH WALLET 0 0 Not recorded":
+  ...
+
+  Name "Credit card LOAN_TAKEN CREDIT_CARD 0 0 Not recorded":
+  ...
+
+  Name "Loan from Mom LOAN_TAKEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Loan to Som LOAN_GIVEN OTHER 0 0 Not recorded":
+  ...
+
+  Name "Dining EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Groceries EXPENSE OTHER 0 0 Not recorded":
+  ...
+
+  Name "Salary INCOME OTHER 0 0 Not recorded":
+  ...
+
+  --------------------------------------------------
+  columnheader:
+
+  Name "Name":
+  ...
+
+  Name "Type":
+  ...
+
+  Name "Subtype":
+  ...
+
+  Name "Opening balance":
+  ...
+
+  Name "Current balance":
+  ...
+
+  Name "As of date":
+  ...
+
+  --------------------------------------------------
+  cell:
+
+  Name "Bank":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "BANK":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "CASH":
+  ...
+
+  Name "WALLET":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "CREDIT_CARD":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan from Mom":
+  ...
+
+  Name "LOAN_TAKEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Loan to Som":
+  ...
+
+  Name "LOAN_GIVEN":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Dining":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Groceries":
+  ...
+
+  Name "EXPENSE":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "INCOME":
+  ...
+
+  Name "OTHER":
+  ...
+
+  Name "0":
+  ...
+
+  Name "0":
+  ...
+
+  Name "Not recorded":
+  ...
+
+  --------------------------------------------------
+  spinbutton:
+
+  Name "Opening balance amount":
+  ...
+
+  Name "Amount":
+  ...
+
+  Name "Payment total amount":
+  ...
+
+  Name "Dining allocation":
+  ...
+
+  Name "Groceries allocation":
+  ...
+
+  Name "Repayment amount":
+  ...
+
+  --------------------------------------------------
+  combobox:
+
+  Name "Receiving account":
+  ...
+
+  Name "Income category":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Bank source account":
+  ...
+
+  Name "Credit-card destination":
+  ...
+
+  --------------------------------------------------
+  option:
+
+  Name "Select account":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Wallet":
+  ...
+
+  Name "Select category":
+  ...
+
+  Name "Salary":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  Name "Select bank":
+  ...
+
+  Name "Bank":
+  ...
+
+  Name "Select card":
+  ...
+
+  Name "Credit card":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ ../../../home/claude/repo/client/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint2-ui.test.tsx:75:35
+     73| 
+     74| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     75|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                   ^
+     76|   return screen.findByRole("heading", { level: 1, name: screenName ===…
+     77| }
+ ❯ tests/sprint2-ui.test.tsx:275:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/15]⎯
+
+ Test Files  2 failed (2)
+      Tests  15 failed | 4 passed (19)
+   Start at  20:27:10
+   Duration  8.41s (transform 162ms, setup 83ms, collect 329ms, tests 7.19s, environment 509ms, prepare 89ms)
+
