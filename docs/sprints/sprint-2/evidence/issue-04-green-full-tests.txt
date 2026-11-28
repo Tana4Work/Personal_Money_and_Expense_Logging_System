@@ -1,0 +1,52 @@
+# Issue 04 / #79 F-13 Transaction corrections - GREEN full tests
+# Branch: SP2-04-F13-transaction-corrections  GREEN commit: 33db8d6  Command (repo root): npm test
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg; application code unchanged. Re-run npm test locally with the native engine to confirm.
+
+
+> personal-money-expense-logging-system@1.0.0 test
+> npm --prefix server test && npm --prefix client test
+
+
+> money-tracker-server@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ✓ tests/f13-transaction-corrections.api.test.ts (9 tests) 1695ms
+ ✓ tests/f08-account-management.api.test.ts (8 tests) 1021ms
+ ✓ tests/f10-loan-given.api.test.ts (6 tests) 1218ms
+ ✓ tests/f06-repayment-overview.api.test.ts (7 tests) 697ms
+ ✓ tests/f11-loan-taken-borrowing.api.test.ts (7 tests) 1145ms
+ ✓ tests/f12-transfers.api.test.ts (8 tests) 757ms
+ ✓ tests/f09-opening-balance-management.api.test.ts (5 tests) 597ms
+ ✓ tests/f03-opening-balance.api.test.ts (6 tests) 537ms
+ ✓ tests/f05-split-payment.api.test.ts (3 tests) 318ms
+ ✓ tests/f04-receive-money.api.test.ts (3 tests) 352ms
+ ✓ tests/f02-account-foundation.api.test.ts (6 tests) 301ms
+ ✓ tests/f01-auth-role-access.api.test.ts (7 tests) 464ms
+ ✓ tests/demo-seed-recovery.test.ts (1 test) 116ms
+ ✓ tests/f07-user-registration.api.test.ts (3 tests) 164ms
+ ✓ tests/f12-balance-calculation.unit.test.ts (1 test) 0ms
+ ✓ tests/readiness.api.test.ts (2 tests) 4ms
+
+ Test Files  16 passed (16)
+      Tests  82 passed (82)
+   Start at  19:42:30
+   Duration  10.24s (transform 283ms, setup 0ms, collect 607ms, tests 9.39s, environment 0ms, prepare 47ms)
+
+
+> money-tracker-client@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 <repo>/client
+
+ ✓ tests/App.test.tsx (10 tests) 1753ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 374ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  19:42:41
+   Duration  2.43s (transform 158ms, setup 41ms, collect 236ms, tests 1.75s, environment 223ms, prepare 40ms)
+
