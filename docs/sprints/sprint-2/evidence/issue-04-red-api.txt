@@ -1,0 +1,201 @@
+# Issue 04 / #79 F-13 Transaction corrections - RED evidence
+# Branch: SP2-04-F13-transaction-corrections  Base: sprint2-staging 95469f2  RED test commit: 2f464e7
+# Command: cd server && npx vitest run tests/f13-transaction-corrections.api.test.ts
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline before this test: 73/73 existing tests passed in the same environment.
+# Expected failure reason: PATCH/DELETE /api/transactions/:id are not implemented (HTTP 404).
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ❯ tests/f13-transaction-corrections.api.test.ts (9 tests | 9 failed) 1159ms
+   × F-13 transaction corrections > TEST-69 edits a payment's amount, lines and note and persists the change (AC-75) 155ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-70 moves a payment's effect when its source account changes (AC-76) 97ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-71 deletes a transaction with its lines and restores balances (AC-77) 84ms
+     → expected 204 "No Content", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-72 rejects an edit or delete that would leave a Cash account negative (AC-78) 94ms
+     → expected 400 "Bad Request", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-73 rejects invalid edits and leaves the transaction unchanged (AC-79) 81ms
+     → expected 400 "Bad Request", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-74 accepts an edit that leaves a Cash account at exactly zero (AC-80) 91ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-75 enforces ownership, the USER role and authentication on PATCH and DELETE (AC-81) 185ms
+     → expected 403 "Forbidden", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-76 edits and deletes Sprint 1 journey transactions with correct balances (AC-82) 128ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-13 transaction corrections > TEST-77 serializes a correction against a concurrent transfer so Cash never goes negative (AC-78) 126ms
+     → expected [] to have a length of 1 but got +0
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-69 edits a payment's amount, lines and note and persists the change (AC-75)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:115:8
+    113|         { accountId: groceriesAccountId, allocationType: "EXPENSE", am…
+    114|       ],
+    115|     }).expect(200);
+       |        ^
+    116| 
+    117|     expect(response.body).toMatchObject({ id: created.id, formType: "P…
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-70 moves a payment's effect when its source account changes (AC-76)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:139:8
+    137|       totalAmount: "300.00", date: "2026-11-20", sourceAccountId: wall…
+    138|       allocations: [{ accountId: diningAccountId, allocationType: "EXP…
+    139|     }).expect(200);
+       |        ^
+    140| 
+    141|     expect(await getBalance(token, bankAccountId)).toBe("1000");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-71 deletes a transaction with its lines and restores balances (AC-77)
+Error: expected 204 "No Content", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:153:37
+    151|     expect(await getBalance(token, bankAccountId)).toBe("750");
+    152| 
+    153|     await remove(token, created.id).expect(204);
+       |                                     ^
+    154| 
+    155|     expect((await getTransaction(token, created.id)).status).toBe(404);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-72 rejects an edit or delete that would leave a Cash account negative (AC-78)
+Error: expected 400 "Bad Request", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:174:59
+    172|     });
+    173| 
+    174|     const deleteResponse = await remove(token, salary.id).expect(400);
+       |                                                           ^
+    175|     expect(deleteResponse.body).toEqual({ error: overdraftMessage });
+    176|     const editResponse = await patch(token, payment.id, {
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-73 rejects invalid edits and leaves the transaction unchanged (AC-79)
+Error: expected 400 "Bad Request", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:199:160
+    197|     const base = { totalAmount: "200.00", date: "2026-11-20", sourceAc…
+    198| 
+    199|     const mismatched = await patch(token, created.id, { ...base, alloc…
+       |                                                                                                                                                                ^
+    200|     expect(mismatched.body).toEqual({ error: "Allocation total must eq…
+    201|     await patch(token, created.id, { ...base, allocations: [{ accountI…
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-74 accepts an edit that leaves a Cash account at exactly zero (AC-80)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:223:8
+    221|       totalAmount: "500.00", date: "2026-11-20", sourceAccountId: bank…
+    222|       allocations: [{ accountId: diningAccountId, allocationType: "EXP…
+    223|     }).expect(200);
+       |        ^
+    224| 
+    225|     expect(await getBalance(token, bankAccountId)).toBe("0");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-75 enforces ownership, the USER role and authentication on PATCH and DELETE (AC-81)
+Error: expected 403 "Forbidden", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:242:66
+    240|     };
+    241| 
+    242|     const otherPatch = await patch(otherToken, created.id, body).expec…
+       |                                                                  ^
+    243|     expect(otherPatch.body).toEqual({ error: "Transaction access is no…
+    244|     await remove(otherToken, created.id).expect(403);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-76 edits and deletes Sprint 1 journey transactions with correct balances (AC-82)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f13-transaction-corrections.api.test.ts:276:8
+    274|       totalAmount: "1500.00", date: "2026-11-03", sourceAccountId: ban…
+    275|       allocations: [{ accountId: cardAccountId, allocationType: "REPAY…
+    276|     }).expect(200);
+       |        ^
+    277|     expect(await getBalance(token, bankAccountId)).toBe("30500");
+    278|     expect(await getBalance(token, cardAccountId)).toBe("-500");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  tests/f13-transaction-corrections.api.test.ts > F-13 transaction corrections > TEST-77 serializes a correction against a concurrent transfer so Cash never goes negative (AC-78)
+AssertionError: expected [] to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ tests/f13-transaction-corrections.api.test.ts:306:57
+    304| 
+    305|     const statuses = [edit.status, transfer.status];
+    306|     expect(statuses.filter((status) => status === 400)).toHaveLength(1…
+       |                                                         ^
+    307|     expect(edit.status === 200 || transfer.status === 201).toBe(true);
+    308|     expect(await getBalance(token, bankAccountId)).toBe("200");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+ Test Files  1 failed (1)
+      Tests  9 failed (9)
+   Start at  19:39:43
+   Duration  1.61s (transform 136ms, setup 0ms, collect 281ms, tests 1.16s, environment 0ms, prepare 36ms)
+
