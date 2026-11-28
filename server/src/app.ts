@@ -477,65 +477,146 @@ app.post("/api/accounts/:accountId/opening-balance", asyncRoute(async (req, res)
   res.status(200).json(accountResponse(updated));
 }));
 
-app.post("/api/transactions/receive", asyncRoute(async (req, res) => {
-  const user = await requireUser(req, res);
-  if (!user) return;
-  const amount = parsePositiveAmount(req.body?.totalAmount);
-  if (!amount) { res.status(400).json({ error: "A valid positive amount is required." }); return; }
-  const transactionDate = parseCalendarDate(req.body?.date);
-  if (!transactionDate) { res.status(400).json({ error: "A valid calendar date in YYYY-MM-DD form is required." }); return; }
-  const note = parseOptionalNote(req.body?.note);
-  if (!note.valid) { res.status(400).json({ error: "The note must be 200 characters or fewer." }); return; }
-  const receivingAccountId = Number(req.body?.receivingAccountId);
-  if (!Number.isInteger(receivingAccountId) || receivingAccountId <= 0) { res.status(400).json({ error: "A valid receiving account is required." }); return; }
-  const allocations = req.body?.allocations;
-  if (!Array.isArray(allocations) || allocations.length === 0) { res.status(400).json({ error: "At least one allocation is required." }); return; }
+type ValidationFailure = { ok: false; status: number; error: string };
+type AllocationInput = { accountId: number; allocationType: AllocationType; amount: Prisma.Decimal };
+type ReceiveInput = {
+  ok: true; amount: Prisma.Decimal; transactionDate: Date; note: string | null; receivingAccountId: number;
+  allocationData: AllocationInput[]; transferAccountIds: number[];
+};
+type PaymentInput = {
+  ok: true; amount: Prisma.Decimal; transactionDate: Date; note: string | null; sourceAccountId: number;
+  allocationData: AllocationInput[]; transferAccountIds: number[]; cashSource: boolean;
+};
+
+const fail = (status: number, error: string): ValidationFailure => ({ ok: false, status, error });
+
+// Shared by POST /api/transactions/receive and PATCH /api/transactions/:id (F-13).
+// `keptArchivedAccountIds` lists archived accounts a correction may keep because the original already used them.
+async function validateReceiveInput(body: any, ownerUserId: number, keptArchivedAccountIds: Set<number> = new Set()): Promise<ReceiveInput | ValidationFailure> {
+  const amount = parsePositiveAmount(body?.totalAmount);
+  if (!amount) return fail(400, "A valid positive amount is required.");
+  const transactionDate = parseCalendarDate(body?.date);
+  if (!transactionDate) return fail(400, "A valid calendar date in YYYY-MM-DD form is required.");
+  const note = parseOptionalNote(body?.note);
+  if (!note.valid) return fail(400, "The note must be 200 characters or fewer.");
+  const receivingAccountId = Number(body?.receivingAccountId);
+  if (!Number.isInteger(receivingAccountId) || receivingAccountId <= 0) return fail(400, "A valid receiving account is required.");
+  const allocations = body?.allocations;
+  if (!Array.isArray(allocations) || allocations.length === 0) return fail(400, "At least one allocation is required.");
 
   let allocationTotal = new Prisma.Decimal(0);
-  const allocationData: Array<{ accountId: number; allocationType: AllocationType; amount: Prisma.Decimal }> = [];
+  const allocationData: AllocationInput[] = [];
   for (const item of allocations) {
     const accountId = Number(item?.accountId);
     const lineAmount = parsePositiveAmount(item?.amount);
     if (!Number.isInteger(accountId) || accountId <= 0 || !lineAmount || ![AllocationType.INCOME, AllocationType.TRANSFER, AllocationType.REPAYMENT, AllocationType.BORROWING].includes(item?.allocationType)) {
-      res.status(400).json({ error: "Each allocation must have a valid type and positive amount." }); return;
+      return fail(400, "Each allocation must have a valid type and positive amount.");
     }
     allocationTotal = allocationTotal.add(lineAmount);
     allocationData.push({ accountId, allocationType: item.allocationType, amount: lineAmount });
   }
-  if (!allocationTotal.equals(amount)) { res.status(400).json({ error: "Allocation total must equal the transaction total." }); return; }
+  if (!allocationTotal.equals(amount)) return fail(400, "Allocation total must equal the transaction total.");
 
   const prisma = getPrisma();
+  const isArchived = (account: { id: number; archivedAt: Date | null }) => account.archivedAt !== null && !keptArchivedAccountIds.has(account.id);
   const receivingAccount = await prisma.account.findUnique({ where: { id: receivingAccountId } });
-  if (!receivingAccount) { res.status(404).json({ error: "Receiving account not found." }); return; }
-  if (receivingAccount.ownerUserId !== user.id) { res.status(403).json({ error: "Receiving account access is not allowed." }); return; }
-  if (receivingAccount.archivedAt) { res.status(400).json({ error: "This account is archived." }); return; }
+  if (!receivingAccount) return fail(404, "Receiving account not found.");
+  if (receivingAccount.ownerUserId !== ownerUserId) return fail(403, "Receiving account access is not allowed.");
+  if (isArchived(receivingAccount)) return fail(400, "This account is archived.");
   if (receivingAccount.type !== AccountType.CASH || (receivingAccount.subtype !== AccountSubtype.BANK && receivingAccount.subtype !== AccountSubtype.WALLET)) {
-    res.status(400).json({ error: "Money can only be received into a cash or bank account." }); return;
+    return fail(400, "Money can only be received into a cash or bank account.");
   }
 
   const transferAccountIds: number[] = [];
   for (const line of allocationData) {
     const account = await prisma.account.findUnique({ where: { id: line.accountId } });
-    if (!account) { res.status(404).json({ error: line.allocationType === AllocationType.INCOME ? "Income account not found." : "Allocation account not found." }); return; }
-    if (account.ownerUserId !== user.id) { res.status(403).json({ error: "Allocation account access is not allowed." }); return; }
-    if (account.archivedAt) { res.status(400).json({ error: "This account is archived." }); return; }
-    if (line.allocationType === AllocationType.INCOME && account.type !== AccountType.INCOME) {
-      res.status(400).json({ error: "Income allocations must use an income account." }); return;
-    }
-    if (line.allocationType === AllocationType.REPAYMENT && account.type !== AccountType.LOAN_GIVEN) {
-      res.status(400).json({ error: "Loan repayments must use a loan-given account." }); return;
-    }
-    if (line.allocationType === AllocationType.BORROWING && account.type !== AccountType.LOAN_TAKEN) {
-      res.status(400).json({ error: "Borrowing allocations must use a loan-taken account." }); return;
-    }
+    if (!account) return fail(404, line.allocationType === AllocationType.INCOME ? "Income account not found." : "Allocation account not found.");
+    if (account.ownerUserId !== ownerUserId) return fail(403, "Allocation account access is not allowed.");
+    if (isArchived(account)) return fail(400, "This account is archived.");
+    if (line.allocationType === AllocationType.INCOME && account.type !== AccountType.INCOME) return fail(400, "Income allocations must use an income account.");
+    if (line.allocationType === AllocationType.REPAYMENT && account.type !== AccountType.LOAN_GIVEN) return fail(400, "Loan repayments must use a loan-given account.");
+    if (line.allocationType === AllocationType.BORROWING && account.type !== AccountType.LOAN_TAKEN) return fail(400, "Borrowing allocations must use a loan-taken account.");
     if (line.allocationType === AllocationType.TRANSFER) {
-      if (account.type !== AccountType.CASH || (account.subtype !== AccountSubtype.BANK && account.subtype !== AccountSubtype.WALLET)) {
-        res.status(400).json({ error: "Transfers must use cash accounts." }); return;
-      }
-      if (account.id === receivingAccountId) { res.status(400).json({ error: "Transfer accounts must be different." }); return; }
+      if (account.type !== AccountType.CASH || (account.subtype !== AccountSubtype.BANK && account.subtype !== AccountSubtype.WALLET)) return fail(400, "Transfers must use cash accounts.");
+      if (account.id === receivingAccountId) return fail(400, "Transfer accounts must be different.");
       transferAccountIds.push(account.id);
     }
   }
+  return { ok: true, amount, transactionDate, note: note.value, receivingAccountId, allocationData, transferAccountIds };
+}
+
+// Shared by POST /api/transactions/payment and PATCH /api/transactions/:id (F-13).
+async function validatePaymentInput(body: any, ownerUserId: number, keptArchivedAccountIds: Set<number> = new Set()): Promise<PaymentInput | ValidationFailure> {
+  const amount = parsePositiveAmount(body?.totalAmount);
+  if (!amount) return fail(400, "A valid positive amount is required.");
+  const transactionDate = parseCalendarDate(body?.date);
+  if (!transactionDate) return fail(400, "A valid calendar date in YYYY-MM-DD form is required.");
+  const note = parseOptionalNote(body?.note);
+  if (!note.valid) return fail(400, "The note must be 200 characters or fewer.");
+  const sourceAccountId = Number(body?.sourceAccountId);
+  if (!Number.isInteger(sourceAccountId) || sourceAccountId <= 0) return fail(400, "A valid source account is required.");
+  const allocations = body?.allocations;
+  if (!Array.isArray(allocations) || allocations.length === 0) return fail(400, "At least one allocation is required.");
+
+  let allocationTotal = new Prisma.Decimal(0);
+  const allocationData: AllocationInput[] = [];
+  for (const item of allocations) {
+    const accountId = Number(item?.accountId);
+    const lineAmount = parsePositiveAmount(item?.amount);
+    if (!Number.isInteger(accountId) || accountId <= 0 || !lineAmount || ![AllocationType.EXPENSE, AllocationType.TRANSFER, AllocationType.REPAYMENT, AllocationType.LOAN_GIVEN].includes(item?.allocationType)) {
+      return fail(400, "Each allocation must have a valid type and positive amount.");
+    }
+    allocationTotal = allocationTotal.add(lineAmount);
+    allocationData.push({ accountId, allocationType: item.allocationType, amount: lineAmount });
+  }
+  if (!allocationTotal.equals(amount)) return fail(400, "Allocation total must equal the transaction total.");
+
+  const prisma = getPrisma();
+  const isArchived = (account: { id: number; archivedAt: Date | null }) => account.archivedAt !== null && !keptArchivedAccountIds.has(account.id);
+  const sourceAccount = await prisma.account.findUnique({ where: { id: sourceAccountId } });
+  if (!sourceAccount) return fail(404, "Source account not found.");
+  if (sourceAccount.ownerUserId !== ownerUserId) return fail(403, "Source account access is not allowed.");
+  if (isArchived(sourceAccount)) return fail(400, "This account is archived.");
+  const cashSource = sourceAccount.type === AccountType.CASH
+    && (sourceAccount.subtype === AccountSubtype.BANK || sourceAccount.subtype === AccountSubtype.WALLET);
+  const loanSource = sourceAccount.type === AccountType.LOAN_TAKEN
+    && (sourceAccount.subtype === AccountSubtype.CREDIT_CARD || sourceAccount.subtype === AccountSubtype.OTHER);
+  if (!cashSource && !loanSource) return fail(400, "Payments must use a cash or loan-taken account.");
+  if (loanSource && allocationData.some((line) => line.allocationType !== AllocationType.EXPENSE)) {
+    return fail(400, "Loan-taken accounts can only be used for expense allocations.");
+  }
+
+  const transferAccountIds: number[] = [];
+  for (const line of allocationData) {
+    if (line.allocationType === AllocationType.TRANSFER && !cashSource) return fail(400, "Transfers must use cash accounts.");
+    const account = await prisma.account.findUnique({ where: { id: line.accountId } });
+    if (!account) return fail(404, line.allocationType === AllocationType.EXPENSE ? "Expense account not found." : "Allocation account not found.");
+    if (account.ownerUserId !== ownerUserId) return fail(403, "Allocation account access is not allowed.");
+    if (isArchived(account)) return fail(400, "This account is archived.");
+    if (line.allocationType === AllocationType.EXPENSE && account.type !== AccountType.EXPENSE) return fail(400, "Payment allocations must use expense accounts.");
+    if (line.allocationType === AllocationType.LOAN_GIVEN && (!cashSource || account.type !== AccountType.LOAN_GIVEN)) {
+      return fail(400, "Loan-given allocations require a Cash source and a loan-given account.");
+    }
+    if (line.allocationType === AllocationType.REPAYMENT && (!cashSource || account.type !== AccountType.LOAN_TAKEN)) {
+      return fail(400, "Repayment allocations require a Cash source and a loan-taken account.");
+    }
+    if (line.allocationType === AllocationType.TRANSFER) {
+      if (account.type !== AccountType.CASH || (account.subtype !== AccountSubtype.BANK && account.subtype !== AccountSubtype.WALLET)) return fail(400, "Transfers must use cash accounts.");
+      if (account.id === sourceAccountId) return fail(400, "Transfer accounts must be different.");
+      transferAccountIds.push(account.id);
+    }
+  }
+  return { ok: true, amount, transactionDate, note: note.value, sourceAccountId, allocationData, transferAccountIds, cashSource };
+}
+
+app.post("/api/transactions/receive", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const input = await validateReceiveInput(req.body, user.id);
+  if (!input.ok) { res.status(input.status).json({ error: input.error }); return; }
+  const { amount, transactionDate, receivingAccountId, allocationData, transferAccountIds } = input;
+  const note = { value: input.note };
+  const prisma = getPrisma();
 
   const loanGivenRepayments = allocationData.filter((line) => line.allocationType === AllocationType.REPAYMENT);
   const createTransaction = (databaseTransaction?: Prisma.TransactionClient) => (databaseTransaction ?? prisma).transaction.create({
@@ -575,70 +656,11 @@ app.post("/api/transactions/receive", asyncRoute(async (req, res) => {
 app.post("/api/transactions/payment", asyncRoute(async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
-  const amount = parsePositiveAmount(req.body?.totalAmount);
-  if (!amount) { res.status(400).json({ error: "A valid positive amount is required." }); return; }
-  const transactionDate = parseCalendarDate(req.body?.date);
-  if (!transactionDate) { res.status(400).json({ error: "A valid calendar date in YYYY-MM-DD form is required." }); return; }
-  const note = parseOptionalNote(req.body?.note);
-  if (!note.valid) { res.status(400).json({ error: "The note must be 200 characters or fewer." }); return; }
-  const sourceAccountId = Number(req.body?.sourceAccountId);
-  if (!Number.isInteger(sourceAccountId) || sourceAccountId <= 0) { res.status(400).json({ error: "A valid source account is required." }); return; }
-  const allocations = req.body?.allocations;
-  if (!Array.isArray(allocations) || allocations.length === 0) { res.status(400).json({ error: "At least one allocation is required." }); return; }
-
-  let allocationTotal = new Prisma.Decimal(0);
-  const allocationData: Array<{ accountId: number; allocationType: AllocationType; amount: Prisma.Decimal }> = [];
-  for (const item of allocations) {
-    const accountId = Number(item?.accountId);
-    const lineAmount = parsePositiveAmount(item?.amount);
-    if (!Number.isInteger(accountId) || accountId <= 0 || !lineAmount || ![AllocationType.EXPENSE, AllocationType.TRANSFER, AllocationType.REPAYMENT, AllocationType.LOAN_GIVEN].includes(item?.allocationType)) {
-      res.status(400).json({ error: "Each allocation must have a valid type and positive amount." }); return;
-    }
-    allocationTotal = allocationTotal.add(lineAmount);
-    allocationData.push({ accountId, allocationType: item.allocationType, amount: lineAmount });
-  }
-  if (!allocationTotal.equals(amount)) { res.status(400).json({ error: "Allocation total must equal the transaction total." }); return; }
-
+  const input = await validatePaymentInput(req.body, user.id);
+  if (!input.ok) { res.status(input.status).json({ error: input.error }); return; }
+  const { amount, transactionDate, sourceAccountId, allocationData, transferAccountIds, cashSource } = input;
+  const note = { value: input.note };
   const prisma = getPrisma();
-  const sourceAccount = await prisma.account.findUnique({ where: { id: sourceAccountId } });
-  if (!sourceAccount) { res.status(404).json({ error: "Source account not found." }); return; }
-  if (sourceAccount.ownerUserId !== user.id) { res.status(403).json({ error: "Source account access is not allowed." }); return; }
-  if (sourceAccount.archivedAt) { res.status(400).json({ error: "This account is archived." }); return; }
-  const cashSource = sourceAccount.type === AccountType.CASH
-    && (sourceAccount.subtype === AccountSubtype.BANK || sourceAccount.subtype === AccountSubtype.WALLET);
-  const loanSource = sourceAccount.type === AccountType.LOAN_TAKEN
-    && (sourceAccount.subtype === AccountSubtype.CREDIT_CARD || sourceAccount.subtype === AccountSubtype.OTHER);
-  if (!cashSource && !loanSource) { res.status(400).json({ error: "Payments must use a cash or loan-taken account." }); return; }
-  if (loanSource && allocationData.some((line) => line.allocationType !== AllocationType.EXPENSE)) {
-    res.status(400).json({ error: "Loan-taken accounts can only be used for expense allocations." }); return;
-  }
-
-  const transferAccountIds: number[] = [];
-  for (const line of allocationData) {
-    if (line.allocationType === AllocationType.TRANSFER && !cashSource) {
-      res.status(400).json({ error: "Transfers must use cash accounts." }); return;
-    }
-    const account = await prisma.account.findUnique({ where: { id: line.accountId } });
-    if (!account) { res.status(404).json({ error: line.allocationType === AllocationType.EXPENSE ? "Expense account not found." : "Allocation account not found." }); return; }
-    if (account.ownerUserId !== user.id) { res.status(403).json({ error: "Allocation account access is not allowed." }); return; }
-    if (account.archivedAt) { res.status(400).json({ error: "This account is archived." }); return; }
-    if (line.allocationType === AllocationType.EXPENSE && account.type !== AccountType.EXPENSE) {
-      res.status(400).json({ error: "Payment allocations must use expense accounts." }); return;
-    }
-    if (line.allocationType === AllocationType.LOAN_GIVEN && (!cashSource || account.type !== AccountType.LOAN_GIVEN)) {
-      res.status(400).json({ error: "Loan-given allocations require a Cash source and a loan-given account." }); return;
-    }
-    if (line.allocationType === AllocationType.REPAYMENT && (!cashSource || account.type !== AccountType.LOAN_TAKEN)) {
-      res.status(400).json({ error: "Repayment allocations require a Cash source and a loan-taken account." }); return;
-    }
-    if (line.allocationType === AllocationType.TRANSFER) {
-      if (account.type !== AccountType.CASH || (account.subtype !== AccountSubtype.BANK && account.subtype !== AccountSubtype.WALLET)) {
-        res.status(400).json({ error: "Transfers must use cash accounts." }); return;
-      }
-      if (account.id === sourceAccountId) { res.status(400).json({ error: "Transfer accounts must be different." }); return; }
-      transferAccountIds.push(account.id);
-    }
-  }
 
   const createTransaction = () => prisma.transaction.create({
     data: {
@@ -805,6 +827,140 @@ app.get("/api/transactions/:transactionId", asyncRoute(async (req, res) => {
   if (!transaction) { res.status(404).json({ error: "Transaction not found." }); return; }
   if (transaction.ownerUserId !== user.id) { res.status(403).json({ error: "Transaction access is not allowed." }); return; }
   res.status(200).json(transactionResponse(transaction));
+}));
+
+// F-13 Transaction corrections (docs/sprints/sprint-2/F-13-transaction-corrections.md, decision D-6).
+const correctionOverdraftMessage = "This change would make a cash account balance negative.";
+
+type CorrectableTransaction = {
+  id: number;
+  ownerUserId: number;
+  formType: TransactionFormType;
+  sourceAccountId: number | null;
+  receivingAccountId: number | null;
+  allocations: Array<{ accountId: number }>;
+};
+
+function referencedAccountIds(transaction: Pick<CorrectableTransaction, "sourceAccountId" | "receivingAccountId" | "allocations">): number[] {
+  return [transaction.sourceAccountId, transaction.receivingAccountId, ...transaction.allocations.map((line) => line.accountId)]
+    .filter((accountId): accountId is number => accountId !== null);
+}
+
+async function loadCorrectableTransaction(req: Request, res: Response): Promise<{ user: SafeUser; transaction: CorrectableTransaction } | null> {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  const transactionId = Number(req.params.transactionId);
+  if (!Number.isInteger(transactionId) || transactionId <= 0) { res.status(400).json({ error: "A valid transaction ID is required." }); return null; }
+  const transaction = await getPrisma().transaction.findUnique({
+    where: { id: transactionId },
+    select: { id: true, ownerUserId: true, formType: true, sourceAccountId: true, receivingAccountId: true, allocations: { select: { accountId: true } } },
+  });
+  if (!transaction) { res.status(404).json({ error: "Transaction not found." }); return null; }
+  if (transaction.ownerUserId !== user.id) { res.status(403).json({ error: "Transaction access is not allowed." }); return null; }
+  return { user, transaction };
+}
+
+// Locks every affected Cash and Loan Given account (ascending ID), runs the write, then rejects it with a
+// rollback if any affected Cash balance (BR-12) or Loan Given balance (BR-14) would be below 0.00.
+async function correctWithBalanceChecks<T>(
+  databaseTransaction: Prisma.TransactionClient,
+  ownerUserId: number,
+  affectedAccountIds: number[],
+  write: () => Promise<T>,
+): Promise<T> {
+  const accounts = await databaseTransaction.account.findMany({
+    where: { ownerUserId, id: { in: [...new Set(affectedAccountIds)] }, type: { in: [AccountType.CASH, AccountType.LOAN_GIVEN] } },
+    select: { id: true, type: true },
+  });
+  const loanGivenIds = accounts.filter((account) => account.type === AccountType.LOAN_GIVEN).map((account) => account.id).sort((left, right) => left - right);
+  if (loanGivenIds.length > 0) {
+    await databaseTransaction.$queryRaw<Array<{ id: number }>>(Prisma.sql`
+      SELECT "id" FROM "Account" WHERE "ownerUserId" = ${ownerUserId} AND "id" IN (${Prisma.join(loanGivenIds)}) ORDER BY "id" FOR UPDATE
+    `);
+  }
+  const cashIds = accounts.filter((account) => account.type === AccountType.CASH).map((account) => account.id);
+  return assertCashBalancesNotNegative(databaseTransaction, ownerUserId, cashIds, correctionOverdraftMessage, async () => {
+    const result = await write();
+    if (loanGivenIds.length > 0) {
+      const balances = await calculateAccountBalances(databaseTransaction, ownerUserId);
+      const balanceById = new Map(balances.map(({ accountId, balance }) => [accountId, new Prisma.Decimal(balance)]));
+      if (loanGivenIds.some((accountId) => balanceById.get(accountId)?.isNegative() ?? false)) throw new LoanGivenOverpaymentError();
+    }
+    return result;
+  });
+}
+
+app.patch("/api/transactions/:transactionId", asyncRoute(async (req, res) => {
+  const loaded = await loadCorrectableTransaction(req, res);
+  if (!loaded) return;
+  const { user, transaction: original } = loaded;
+  const isPayment = original.formType === TransactionFormType.PAYMENT_OR_CHARGE;
+  if ((isPayment && req.body?.receivingAccountId !== undefined) || (!isPayment && req.body?.sourceAccountId !== undefined)) {
+    res.status(400).json({ error: "The transaction form type cannot be changed." }); return;
+  }
+
+  const keptArchivedAccountIds = new Set(referencedAccountIds(original));
+  const input = isPayment
+    ? await validatePaymentInput(req.body, user.id, keptArchivedAccountIds)
+    : await validateReceiveInput(req.body, user.id, keptArchivedAccountIds);
+  if (!input.ok) { res.status(input.status).json({ error: input.error }); return; }
+
+  let sourceAccountId: number | null = null;
+  let receivingAccountId: number | null = null;
+  if ("sourceAccountId" in input) {
+    sourceAccountId = input.sourceAccountId;
+    // A payment-form receivingAccountId is informational only (D-10). Keep it for a transfer or repayment that is still a single line.
+    const onlyLine = input.allocationData.length === 1 ? input.allocationData[0] : null;
+    receivingAccountId = original.receivingAccountId !== null && onlyLine
+      && (onlyLine.allocationType === AllocationType.TRANSFER || onlyLine.allocationType === AllocationType.REPAYMENT)
+      ? onlyLine.accountId : null;
+  } else {
+    receivingAccountId = input.receivingAccountId;
+  }
+  const affectedAccountIds = [
+    ...referencedAccountIds(original),
+    ...referencedAccountIds({ sourceAccountId, receivingAccountId, allocations: input.allocationData }),
+  ];
+
+  const prisma = getPrisma();
+  let updated;
+  try {
+    updated = await prisma.$transaction((databaseTransaction) => correctWithBalanceChecks(databaseTransaction, user.id, affectedAccountIds, async () => {
+      await databaseTransaction.allocationLine.deleteMany({ where: { transactionId: original.id } });
+      return databaseTransaction.transaction.update({
+        where: { id: original.id },
+        data: {
+          sourceAccountId,
+          receivingAccountId,
+          totalAmount: input.amount,
+          transactionDate: input.transactionDate,
+          note: input.note,
+          allocations: { create: input.allocationData },
+        },
+        include: transactionInclude,
+      });
+    }));
+  } catch (error) {
+    if (error instanceof CashOverdraftError || error instanceof LoanGivenOverpaymentError) { res.status(400).json({ error: error.message }); return; }
+    throw error;
+  }
+  res.status(200).json(transactionResponse(updated));
+}));
+
+app.delete("/api/transactions/:transactionId", asyncRoute(async (req, res) => {
+  const loaded = await loadCorrectableTransaction(req, res);
+  if (!loaded) return;
+  const { user, transaction } = loaded;
+  try {
+    await getPrisma().$transaction((databaseTransaction) => correctWithBalanceChecks(
+      databaseTransaction, user.id, referencedAccountIds(transaction),
+      () => databaseTransaction.transaction.delete({ where: { id: transaction.id } }),
+    ));
+  } catch (error) {
+    if (error instanceof CashOverdraftError || error instanceof LoanGivenOverpaymentError) { res.status(400).json({ error: error.message }); return; }
+    throw error;
+  }
+  res.status(204).end();
 }));
 
 app.get("/api/summaries", asyncRoute(async (req, res) => {
