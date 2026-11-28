@@ -1,0 +1,59 @@
+# Issue 06 / #81 New UI for Sprint 2 (PMELS Charcoal) - GREEN full tests
+# Branch: SP2-06-ui/sprint2-screens  GREEN commit: 76206e9  Command (repo root): npm test
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). Server tests: src/prisma.ts swapped (uncommitted, sandbox-only) for Prisma's WebAssembly PostgreSQL engine via @prisma/adapter-pg; application code unchanged. Client tests use mocked fetch. Re-run npm test locally to confirm.
+
+
+> personal-money-expense-logging-system@1.0.0 test
+> npm --prefix server test && npm --prefix client test
+
+
+> money-tracker-server@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ✓ tests/f13-transaction-corrections.api.test.ts (9 tests) 1677ms
+ ✓ tests/f14-transaction-search.api.test.ts (8 tests) 854ms
+ ✓ tests/f08-account-management.api.test.ts (8 tests) 1074ms
+ ✓ tests/f10-loan-given.api.test.ts (6 tests) 1348ms
+   ✓ F-10 loan given > TEST-49 rejects over-repayment but accepts exactly the outstanding amount 329ms
+ ✓ tests/f06-repayment-overview.api.test.ts (7 tests) 797ms
+ ✓ tests/f11-loan-taken-borrowing.api.test.ts (7 tests) 1096ms
+ ✓ tests/f12-transfers.api.test.ts (8 tests) 721ms
+ ✓ tests/f09-opening-balance-management.api.test.ts (5 tests) 538ms
+ ✓ tests/f03-opening-balance.api.test.ts (6 tests) 516ms
+ ✓ tests/f05-split-payment.api.test.ts (3 tests) 324ms
+ ✓ tests/f04-receive-money.api.test.ts (3 tests) 313ms
+ ✓ tests/f02-account-foundation.api.test.ts (6 tests) 370ms
+ ✓ tests/f01-auth-role-access.api.test.ts (7 tests) 533ms
+ ✓ tests/demo-seed-recovery.test.ts (1 test) 123ms
+ ✓ tests/f07-user-registration.api.test.ts (3 tests) 178ms
+ ✓ tests/f12-balance-calculation.unit.test.ts (1 test) 1ms
+ ✓ tests/readiness.api.test.ts (2 tests) 4ms
+
+ Test Files  17 passed (17)
+      Tests  90 passed (90)
+   Start at  20:25:24
+   Duration  11.50s (transform 378ms, setup 0ms, collect 701ms, tests 10.47s, environment 0ms, prepare 133ms)
+
+
+> money-tracker-client@1.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 <repo>/client
+
+ ✓ tests/App.test.tsx (10 tests) 2056ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 395ms
+   ✓ authentication and account UI > records received salary and refreshes financial history 381ms
+   ✓ authentication and account UI > records a split credit-card purchase and refreshes expense history 369ms
+ ✓ tests/sprint2-ui.test.tsx (9 tests) 2604ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 817ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 519ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  20:25:36
+   Duration  6.29s (transform 244ms, setup 89ms, collect 612ms, tests 4.66s, environment 587ms, prepare 84ms)
+
