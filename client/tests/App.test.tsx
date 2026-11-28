@@ -3,6 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.js";
 
+// Issue 06 (UI-specs.md v2.0): each Sprint 1 form now lives on its own screen, reached through the Main navigation.
+// These tests keep every behavior assertion (requests, bodies, server messages); only navigation and the money format
+// (formatMoney: "1,250.50") changed. Each revision is listed in the Issue 06 PR.
+async function goTo(actor: ReturnType<typeof userEvent.setup>, name: string) {
+  await actor.click(within(await screen.findByRole("navigation", { name: "Main" })).getByRole("button", { name }));
+}
+
 function response(body: unknown, status = 200) {
   return Promise.resolve({ ok: status < 400, status, json: async () => body } as Response);
 }
@@ -36,10 +43,11 @@ describe("authentication and account UI", () => {
     expect(fetchMock.mock.calls[1][0]).toBe("/api/auth/me");
     expect(await screen.findByRole("cell", { name: "Bank Account" })).toBeInTheDocument();
     expect(fetchMock.mock.calls[2][0]).toBe("/api/accounts");
+    await goTo(user, "Accounts");
     await user.type(screen.getByLabelText("Opening balance amount"), "1250.5");
     fireEvent.change(screen.getByLabelText("Opening balance date"), { target: { value: "2026-11-03" } });
     await user.click(screen.getByRole("button", { name: "Save balance" }));
-    await waitFor(() => expect(screen.getAllByText("1250.5").length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText("1,250.50").length).toBeGreaterThan(0));
     expect(screen.getByText("2026-11-03")).toBeInTheDocument();
     expect(fetchMock.mock.calls[6][0]).toBe("/api/accounts/1/opening-balance");
     expect(JSON.parse((fetchMock.mock.calls[6][1] as RequestInit).body as string)).toEqual({ amount: "1250.5", date: "2026-11-03" });
@@ -107,15 +115,18 @@ describe("authentication and account UI", () => {
     await user.type(screen.getByLabelText("Email address"), "demo.user@money.local");
     await user.type(screen.getByLabelText("Password"), "A synthetic password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await goTo(user, "Record");
+    await user.click(screen.getByRole("tab", { name: "Receive" }));
     await user.type(await screen.findByLabelText("Amount"), "30000");
     fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-11-04" } });
     await user.selectOptions(screen.getByLabelText("Receiving account"), "1");
-    await user.selectOptions(screen.getByLabelText("Income category"), "2");
+    await user.selectOptions(screen.getByLabelText("Line 1 account"), "2");
     await user.click(screen.getByRole("button", { name: "Record received money" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Money received successfully."));
     expect(fetchMock.mock.calls[6][0]).toBe("/api/transactions/receive");
     expect(JSON.parse((fetchMock.mock.calls[6][1] as RequestInit).body as string)).toEqual({ totalAmount: "30000", date: "2026-11-04", receivingAccountId: 1, allocations: [{ accountId: 2, allocationType: "INCOME", amount: "30000" }] });
-    expect(screen.getAllByText("30000").length).toBeGreaterThan(0);
+    await goTo(user, "Overview");
+    expect(screen.getAllByText("30,000.00").length).toBeGreaterThan(0);
     expect(screen.getByText("Received money")).toBeInTheDocument();
   });
 
@@ -144,15 +155,20 @@ describe("authentication and account UI", () => {
     await user.type(screen.getByLabelText("Email address"), "demo.user@money.local");
     await user.type(screen.getByLabelText("Password"), "A synthetic password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await goTo(user, "Record");
     await user.type(await screen.findByLabelText("Payment total amount"), "2000");
     fireEvent.change(screen.getByLabelText("Payment date"), { target: { value: "2026-11-04" } });
-    await user.selectOptions(screen.getByLabelText("Credit card"), "1");
-    await user.type(screen.getByLabelText("Dining allocation"), "800");
-    await user.type(screen.getByLabelText("Groceries allocation"), "1200");
-    await user.click(screen.getByRole("button", { name: "Record card purchase" }));
+    await user.selectOptions(screen.getByLabelText("Source account"), "1");
+    await user.selectOptions(screen.getByLabelText("Line 1 account"), "2");
+    await user.type(screen.getByLabelText("Line 1 amount"), "800");
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    await user.selectOptions(screen.getByLabelText("Line 2 account"), "3");
+    await user.type(screen.getByLabelText("Line 2 amount"), "1200");
+    await user.click(screen.getByRole("button", { name: "Record payment" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Payment recorded successfully."));
     expect(fetchMock.mock.calls[6][0]).toBe("/api/transactions/payment");
     expect(JSON.parse((fetchMock.mock.calls[6][1] as RequestInit).body as string)).toEqual({ totalAmount: "2000", date: "2026-11-04", sourceAccountId: 1, allocations: [{ accountId: 2, amount: "800", allocationType: "EXPENSE" }, { accountId: 3, amount: "1200", allocationType: "EXPENSE" }] });
+    await goTo(user, "Overview");
     expect(screen.getByText("Payment/charge")).toBeInTheDocument();
   });
 
@@ -181,16 +197,19 @@ describe("authentication and account UI", () => {
     await user.type(screen.getByLabelText("Email address"), "demo.user@money.local");
     await user.type(screen.getByLabelText("Password"), "A synthetic password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await goTo(user, "Record");
+    await user.click(screen.getByRole("tab", { name: "Repay" }));
     await user.type(await screen.findByLabelText("Repayment amount"), "2000");
     fireEvent.change(screen.getByLabelText("Repayment date"), { target: { value: "2026-11-04" } });
-    await user.selectOptions(screen.getByLabelText("Bank source account"), "1");
-    await user.selectOptions(screen.getByLabelText("Credit-card destination"), "2");
+    await user.selectOptions(screen.getByLabelText("Source cash account"), "1");
+    await user.selectOptions(screen.getByLabelText("Loan-taken destination"), "2");
     await user.click(screen.getByRole("button", { name: "Record repayment" }));
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Repayment recorded successfully."));
     expect(fetchMock.mock.calls[6][0]).toBe("/api/transactions/repayment");
     expect(JSON.parse((fetchMock.mock.calls[6][1] as RequestInit).body as string)).toEqual({ totalAmount: "2000", date: "2026-11-04", sourceAccountId: 1, receivingAccountId: 2 });
-    expect(screen.getByText("Credit-card debt")).toBeInTheDocument();
-    expect(screen.getAllByText("0").length).toBeGreaterThan(0);
+    await goTo(user, "Overview");
+    expect(screen.getByText("You owe")).toBeInTheDocument();
+    expect(screen.getAllByText("0.00").length).toBeGreaterThan(0);
   });
 
   it("TEST-31 displays the server's insufficient-balance repayment message", async () => {
@@ -212,10 +231,12 @@ describe("authentication and account UI", () => {
     await user.type(screen.getByLabelText("Email address"), "demo.user@money.local");
     await user.type(screen.getByLabelText("Password"), "A synthetic password");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await goTo(user, "Record");
+    await user.click(screen.getByRole("tab", { name: "Repay" }));
     await user.type(await screen.findByLabelText("Repayment amount"), "500.01");
     fireEvent.change(screen.getByLabelText("Repayment date"), { target: { value: "2026-11-04" } });
-    await user.selectOptions(screen.getByLabelText("Bank source account"), "1");
-    await user.selectOptions(screen.getByLabelText("Credit-card destination"), "2");
+    await user.selectOptions(screen.getByLabelText("Source cash account"), "1");
+    await user.selectOptions(screen.getByLabelText("Loan-taken destination"), "2");
     await user.click(screen.getByRole("button", { name: "Record repayment" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Insufficient bank balance for this repayment.");
@@ -281,20 +302,21 @@ describe("authentication and account UI", () => {
     render(<App />);
 
     expect(await screen.findByRole("cell", { name: "Bank Account" })).toBeInTheDocument();
-    const overview = screen.getByRole("region", { name: "Financial overview" });
-    const bankCard = within(overview).getByText("Bank balance").closest("article") as HTMLElement;
-    expect(within(bankCard).getByText("0")).toBeInTheDocument();
+    const cashCard = () => within(screen.getByRole("region", { name: "Financial overview" })).getByText("Cash total").closest("article") as HTMLElement;
+    expect(within(cashCard()).getByText("0.00")).toBeInTheDocument();
 
+    await goTo(user, "Accounts");
     await user.type(screen.getByLabelText("Opening balance amount"), "10000");
     fireEvent.change(screen.getByLabelText("Opening balance date"), { target: { value: "2026-11-01" } });
     await user.click(screen.getByRole("button", { name: "Save balance" }));
 
     // The saved opening balance is shown in the accounts table (this part already worked).
     const bankRow = (await screen.findByRole("cell", { name: "Bank Account" })).closest("tr") as HTMLElement;
-    await waitFor(() => expect(within(bankRow).getAllByRole("cell")[3]).toHaveTextContent("10000"));
-    // Defect check: the overview card and the Current balance column must also show 10000.
-    await waitFor(() => expect(within(bankCard).getByText("10000")).toBeInTheDocument());
-    expect(within(bankRow).getAllByRole("cell")[4]).toHaveTextContent("10000");
+    await waitFor(() => expect(within(bankRow).getAllByRole("cell")[3]).toHaveTextContent("10,000.00"));
+    // Defect check: the Current balance column and the overview card must also show 10,000.00.
+    expect(within(bankRow).getAllByRole("cell")[4]).toHaveTextContent("10,000.00");
+    await goTo(user, "Overview");
+    await waitFor(() => expect(within(cashCard()).getByText("10,000.00")).toBeInTheDocument());
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/summaries/balances").length).toBe(2);
   });
 });
