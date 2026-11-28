@@ -818,6 +818,93 @@ app.get("/api/transactions", asyncRoute(async (req, res) => {
   res.status(200).json(transactions.map(transactionResponse));
 }));
 
+// F-14 Transaction search and filtering (docs/sprints/sprint-2/F-14-transaction-search.md, decision D-9).
+// Registered before /api/transactions/:transactionId so "search" is not read as a transaction ID.
+const searchParameterNames = ["from", "to", "accountId", "formType", "allocationType", "minAmount", "maxAmount", "q", "page", "pageSize"] as const;
+
+function parsePositiveInteger(raw: string, maximum = Number.MAX_SAFE_INTEGER): number | null {
+  if (!/^\d+$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) && value >= 1 && value <= maximum ? value : null;
+}
+
+app.get("/api/transactions/search", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const invalid = (name: string) => { res.status(400).json({ error: `Invalid search parameter: ${name}.` }); };
+  const raw: Partial<Record<(typeof searchParameterNames)[number], string>> = {};
+  for (const name of searchParameterNames) {
+    const value = req.query[name];
+    if (value === undefined) continue;
+    if (typeof value !== "string") { invalid(name); return; }
+    raw[name] = value;
+  }
+
+  const where: Prisma.TransactionWhereInput = { ownerUserId: user.id };
+  const conditions: Prisma.TransactionWhereInput[] = [];
+
+  const from = raw.from === undefined ? null : parseCalendarDate(raw.from);
+  if (raw.from !== undefined && !from) { invalid("from"); return; }
+  const to = raw.to === undefined ? null : parseCalendarDate(raw.to);
+  if (raw.to !== undefined && !to) { invalid("to"); return; }
+  if (from && to && from > to) { res.status(400).json({ error: "The start date must not be after the end date." }); return; }
+  if (from || to) {
+    // Inclusive range on calendar dates: up to the start of the day after `to`.
+    where.transactionDate = { ...(from ? { gte: from } : {}), ...(to ? { lt: new Date(to.getTime() + 24 * 60 * 60 * 1000) } : {}) };
+  }
+
+  if (raw.accountId !== undefined) {
+    const accountId = parsePositiveInteger(raw.accountId);
+    if (!accountId) { invalid("accountId"); return; }
+    // Owner scope stays on `where`, so another user's account ID simply matches nothing (no existence disclosure).
+    conditions.push({ OR: [{ sourceAccountId: accountId }, { receivingAccountId: accountId }, { allocations: { some: { accountId } } }] });
+  }
+
+  if (raw.formType !== undefined) {
+    if (!Object.values(TransactionFormType).includes(raw.formType as TransactionFormType)) { invalid("formType"); return; }
+    where.formType = raw.formType as TransactionFormType;
+  }
+
+  if (raw.allocationType !== undefined) {
+    if (!Object.values(AllocationType).includes(raw.allocationType as AllocationType)) { invalid("allocationType"); return; }
+    conditions.push({ allocations: { some: { allocationType: raw.allocationType as AllocationType } } });
+  }
+
+  const minAmount = raw.minAmount === undefined ? null : parsePositiveAmount(raw.minAmount);
+  if (raw.minAmount !== undefined && !minAmount) { invalid("minAmount"); return; }
+  const maxAmount = raw.maxAmount === undefined ? null : parsePositiveAmount(raw.maxAmount);
+  if (raw.maxAmount !== undefined && !maxAmount) { invalid("maxAmount"); return; }
+  if (minAmount && maxAmount && minAmount.greaterThan(maxAmount)) {
+    res.status(400).json({ error: "The minimum amount must not be above the maximum amount." }); return;
+  }
+  if (minAmount || maxAmount) where.totalAmount = { ...(minAmount ? { gte: minAmount } : {}), ...(maxAmount ? { lte: maxAmount } : {}) };
+
+  if (raw.q !== undefined) {
+    const text = raw.q.trim();
+    if (text.length < 1 || text.length > 100) { invalid("q"); return; }
+    where.note = { contains: text, mode: "insensitive" };
+  }
+
+  const page = raw.page === undefined ? 1 : parsePositiveInteger(raw.page);
+  if (!page) { invalid("page"); return; }
+  const pageSize = raw.pageSize === undefined ? 20 : parsePositiveInteger(raw.pageSize, 100);
+  if (!pageSize) { invalid("pageSize"); return; }
+
+  if (conditions.length > 0) where.AND = conditions;
+  const prisma = getPrisma();
+  const [total, transactions] = await Promise.all([
+    prisma.transaction.count({ where }),
+    prisma.transaction.findMany({
+      where,
+      orderBy: [{ transactionDate: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      include: transactionInclude,
+    }),
+  ]);
+  res.status(200).json({ items: transactions.map(transactionResponse), page, pageSize, total });
+}));
+
 app.get("/api/transactions/:transactionId", asyncRoute(async (req, res) => {
   const user = await requireUser(req, res);
   if (!user) return;
