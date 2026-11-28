@@ -1,0 +1,25 @@
+# Issue 04 / #79 F-13 Transaction corrections - GREEN build
+# Branch: SP2-04-F13-transaction-corrections  GREEN commit: 33db8d6  Command (repo root): npm run build
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). Built with the project's real src/prisma.ts.
+
+
+> personal-money-expense-logging-system@1.0.0 build
+> npm --prefix server run build && npm --prefix client run build
+
+
+> money-tracker-server@1.0.0 build
+> tsc
+
+
+> money-tracker-client@1.0.0 build
+> tsc && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.27 kB
+dist/assets/index-BsVmJjY0.css  233.49 kB │ gzip: 31.73 kB
+dist/assets/index-WKoHuzkG.js   166.35 kB │ gzip: 51.29 kB
+✓ built in 1.22s
