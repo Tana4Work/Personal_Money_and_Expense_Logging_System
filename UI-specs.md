@@ -86,9 +86,9 @@ components:
 
 # UI Specification: PMELS Charcoal (v2.0)
 
-**Status:** this is the **target design for Issue 06** (`SP2-06-ui/sprint2-screens`). It takes effect only when Issue 06 merges.
+**Status:** implemented in **Issue 06 (#81)**, branch `SP2-06-ui/sprint2-screens`, GREEN commit `76206e9`. It takes effect when Issue 06 merges into `sprint2-staging`.
 
-**Until then, follow v1.0.** The implemented Sprint 1 "Zen Green" UI is specified in [`UI-specs-v1.0.md`](UI-specs-v1.0.md). All work before Issue 06, including any UI touched by Issues 01 to 05, follows v1.0. Do not apply PMELS Charcoal tokens or components early. Issue 06 then moves the whole client to v2.0 in one change and updates the "Implementation status" section.
+**Before that merge, v1.0 applied.** The Sprint 1 "Zen Green" UI is specified in [`UI-specs-v1.0.md`](UI-specs-v1.0.md), which Issues 01 to 05 followed (decision D-12). Issue 06 moved the whole client to v2.0 in one change.
 
 **Source:** adapted from `design.md` "Estilo de Inteligência Generativa" (designmd.app). Every change from that source is listed under **Deviations from the source design**.
 
@@ -294,7 +294,7 @@ After a success, show a toast, reset the form, and refresh balances.
 
 ## Authentication state
 
-Unchanged from Sprint 1. The token and current user are held in React state only, with no browser storage, and the token is sent as `Authorization: Bearer` from `client/src/api.ts`.
+Unchanged by Issue 06. The session token is kept in `sessionStorage` under `pmels-session-token`, so a page reload restores the session through `GET /api/auth/me`; an expired token is cleared and the user returns to Sign-in. The current user is held in React state, and the token is sent as `Authorization: Bearer` from `client/src/api.ts`. (Version 2.0 of this file wrongly said "React state only"; the client already used `sessionStorage` before Issue 06.)
 
 ## Do's and don'ts
 
@@ -338,8 +338,22 @@ Unchanged from Sprint 1. The token and current user are held in React state only
 
 | Area | Status (25 Nov 2026) |
 |---|---|
-| Sprint 1 screens (Sign-in, User view, Administrator, Sign-out) | Implemented in the v1.0 Zen Green theme ([`UI-specs-v1.0.md`](UI-specs-v1.0.md)). This applies until Issue 06 merges. |
-| PMELS Charcoal theme and the Sprint 2 screens | Planned (Issue 06) |
+| Sign-in and register, Administrator, Sign-out | Implemented in PMELS Charcoal (Issue 06, `76206e9`); behaviour unchanged from Sprint 1 |
+| Overview, Accounts, Record (Payment, Receive, Transfer, Repay), Loans, History | Implemented (Issue 06, `76206e9`) |
+| Loading, empty, validation, server-rejection and network states | Implemented: skeleton (History), empty states, inline `role="alert"` with the server's message |
+| Light theme | Not implemented (optional later work, as planned) |
+
+**Implementation choices within this spec** (Issue 06):
+
+| Spec item | As built | Reason |
+|---|---|---|
+| Accounts "grouped by type" | One table sorted by type, with a Type column | Keeps the Sprint 1 column order (Opening balance, Current balance) that the UF-02 regression test reads |
+| New account "modal form" | An "Add an account" card beside the table | Simpler on mobile; same fields and validation |
+| Opening balance per row | One "Opening balance" form with an account picker (hidden when only one balance account exists) | Avoids repeating the same labelled fields in every row |
+| Toast after success | Inline `role="status"` message in the form | One success pattern for all forms; announced to screen readers |
+| Loans row actions | "Record repayment" opens Record → Receive with a Repayment line for that loan; "Repay" opens Record → Repay with the loan selected | As specified |
+
+Client tests: `client/tests/App.test.tsx` (Sprint 1, navigation and money format adapted) and `client/tests/sprint2-ui.test.tsx` (TEST-41, TEST-86 to TEST-92). Screen captures: `docs/sprints/sprint-2/evidence/issue-06-screens/`.
 
 ## Source files
 
@@ -356,3 +370,4 @@ Unchanged from Sprint 1. The token and current user are held in React state only
 |---|---|---|---|
 | 1.0 | Sprint 1 | Described the implemented "Zen Green" theme and the F-01 to F-03 screens. Preserved unchanged in [`UI-specs-v1.0.md`](UI-specs-v1.0.md). | Sprint 1 |
 | 2.0 | 2026-11-25 | Rewritten in design.md format as the target "PMELS Charcoal" design system for the Sprint 2 UI (Issue 06), adapted from "Estilo de Inteligência Generativa" with accessibility fixes and app-specific screens. | #73 |
+| 2.1 | 2026-11-28 | Implemented in Issue 06. Status, implementation status and implementation choices recorded; authentication-state section corrected to `sessionStorage`. | #81 |
