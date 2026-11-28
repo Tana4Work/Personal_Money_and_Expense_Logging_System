@@ -13,7 +13,7 @@ type Call = { method: string; url: URL; body: any };
 
 const user = { id: 1, name: "Demo User", email: "demo.user@money.local", role: "USER" };
 const account = (id: number, name: string, type: string, subtype: string, extra: Record<string, unknown> = {}) => ({
-  id, name, type, subtype, openingBalance: "0", openingBalanceDate: null, archivedAt: null, createdAt: "2026-11-01T00:00:00.000Z", ...extra,
+  id, name, type, subtype, openingBalance: "0", openingBalanceDate: null as string | null, archivedAt: null as string | null, createdAt: "2026-11-01T00:00:00.000Z", ...extra,
 });
 const baseAccounts = () => [
   account(1, "Bank", "CASH", "BANK"),
@@ -132,7 +132,8 @@ describe("Sprint 2 UI (PMELS Charcoal)", () => {
     await actor.click(screen.getByRole("button", { name: "Delete Bank" }));
     await actor.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("This account has transactions. Archive it instead.");
-    expect(screen.getByRole("cell", { name: "Bank" })).toBeInTheDocument();
+    // The Bank row is still listed (its subtype cell also reads "Bank", so check the row's own action).
+    expect(screen.getByRole("button", { name: "Delete Bank" })).toBeInTheDocument();
   });
 
   it("TEST-86 shows the server's BR-12 message when an opening balance would overdraw Cash (AC-53-UI)", async () => {
