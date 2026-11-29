@@ -1,0 +1,49 @@
+# Issue 09 F-16 Favorite transactions and favorites list - RED evidence (client)
+# Branch: SP3-09-F16-favorites  Base: sprint3-staging a236f42  Contract revision: e23cedd (F-16 v1.1)  RED test commit: 0603fde
+# Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run tests/sprint3-ui.test.tsx
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline on a236f42: server 97/97, client 21/21 passed.
+# Expected failure reason: History has no star toggle or Favorites tab yet (TEST-107); TEST-100 is the unchanged F-15 test and passes.
+
+
+ RUN  v2.1.9 <repo>/client
+
+ ❯ tests/sprint3-ui.test.tsx (2 tests | 1 failed) 1457ms
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 388ms
+   × Sprint 3 UI > TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI) 1069ms
+     → Unable to find role="button" and name "Add 2026-11-20 200.00 to favorites"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/sprint3-ui.test.tsx > Sprint 3 UI > TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI)
+TestingLibraryElementError: Unable to find role="button" and name "Add 2026-11-20 200.00 to favorites"
+
+Ignored nodes: comments, script, style
+...
+
+Ignored nodes: comments, script, style
+...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ tests/sprint3-ui.test.tsx:166:34
+    164|     await go(actor, "History");
+    165| 
+    166|     const addRent = await screen.findByRole("button", { name: "Add 202…
+       |                                  ^
+    167|     expect(addRent).toHaveAttribute("aria-pressed", "false");
+    168|     await actor.click(addRent);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  14:35:44
+   Duration  3.14s (transform 361ms, setup 100ms, collect 658ms, tests 1.46s, environment 687ms, prepare 81ms)
+
