@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeftRight, HandCoins, History as HistoryIcon, LayoutDashboard, LogOut, PenLine, Wallet } from "lucide-react";
+import { ArrowLeftRight, HandCoins, History as HistoryIcon, LayoutDashboard, LogOut, PenLine, PieChart, Wallet } from "lucide-react";
 import {
-  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCurrentUser,
+  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser,
   getFinancialSummary, getTransactions, login, logout, recordOpeningBalance, recordPayment, recordReceivedMoney, recordRepayment,
   recordTransfer, renameAccount, restoreAccount, searchTransactions, setUserEnabled, updateTransaction,
   type Account, type AccountBalances, type AdminUser, type FinancialSummary, type MoneyTransaction, type SafeUser,
@@ -13,13 +13,14 @@ import { History, type HistoryActions } from "./screens/History.js";
 import { Loans, type LoanIntent } from "./screens/Loans.js";
 import { Overview } from "./screens/Overview.js";
 import { RecordScreen, type RecordActions } from "./screens/Record.js";
+import { Reports } from "./screens/Reports.js";
 import { SignIn } from "./screens/SignIn.js";
 
 const SESSION_TOKEN_KEY = "pmels-session-token";
-export type ScreenName = "Overview" | "Accounts" | "Record" | "Loans" | "History";
+export type ScreenName = "Overview" | "Accounts" | "Record" | "Loans" | "History" | "Reports";
 const screens: Array<{ name: ScreenName; icon: typeof Wallet }> = [
   { name: "Overview", icon: LayoutDashboard }, { name: "Accounts", icon: Wallet }, { name: "Record", icon: PenLine },
-  { name: "Loans", icon: HandCoins }, { name: "History", icon: HistoryIcon },
+  { name: "Loans", icon: HandCoins }, { name: "History", icon: HistoryIcon }, { name: "Reports", icon: PieChart },
 ];
 
 export default function App() {
@@ -125,6 +126,9 @@ export default function App() {
     remove: (transactionId) => after(() => deleteTransaction(token!, transactionId))(),
   }), [after, token]);
 
+  // F-15: the Reports screen loads its own data when opened (D-13), so the sign-in request order is unchanged.
+  const loadCategories = useCallback((from: string, to: string) => getCategorySummary(token!, from, to), [token]);
+
   function navigate(next: ScreenName) { setLoanIntent(null); setScreen(next); }
 
   if (restoringSession) return <main className="container py-4"><p role="status">Restoring your session…</p></main>;
@@ -151,6 +155,7 @@ export default function App() {
         : screen === "Accounts" ? <Accounts accounts={accounts} balances={balances} showArchived={showArchived} actions={accountActions} />
         : screen === "Record" ? <RecordScreen key={loanIntent ? `${loanIntent.tab}-${loanIntent.accountId}` : "record"} accounts={accounts} actions={recordActions} intent={loanIntent} />
         : screen === "Loans" ? <Loans accounts={accounts} balances={balances} onAddAccount={() => navigate("Accounts")} onRecord={(intent) => { setLoanIntent(intent); setScreen("Record"); }} />
+        : screen === "Reports" ? <Reports loadCategories={loadCategories} />
         : <History accounts={accounts} actions={historyActions} onRecord={() => navigate("Record")} />}
     </main>
   </div>;
