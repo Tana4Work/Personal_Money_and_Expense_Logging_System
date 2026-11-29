@@ -261,6 +261,16 @@ After a success, show a toast, reset the form, and refresh balances.
   - **Delete** opens a confirmation modal: "Delete this transaction? Balances will be recalculated."
 - The empty state reads "No transactions match these filters." with a **Clear filters** action.
 
+### Reports (F-15, F-18; Sprint 3)
+
+- New **Reports** item at the end of the main navigation. The screen loads its data only when opened (decision D-13), so the sign-in request order stays as in Sprint 1.
+- A range form with labelled **From** and **To** date inputs (default: the current month on the device) and **Apply**.
+- **Spending by category** card: Category, Amount (money cell) and Share (one decimal, e.g. "60.0%"), a "Total spending" row; zero categories last with "—" for share.
+- **Income by category** card: Category and Amount, with a "Total income" row.
+- Empty state: "No income or spending in this period." Server 400 messages appear as an alert and clear the figures.
+- F-18 adds a **Monthly report** card above these: month range, a Month / Income / Expenses / Net table with a Total row, negative net in `negative` with the true minus sign.
+- F-16 adds a star toggle and an **All / Favorites** tab pair to History; F-17 adds a **Duplicate** action that opens Record with an `info` banner. See the Sprint 3 contracts for labels and states.
+
 ### Administrator (F-01)
 
 - The heading "User administration" with the explanation that administrators manage platform access and have no access to financial data.

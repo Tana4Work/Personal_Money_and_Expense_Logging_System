@@ -34,19 +34,19 @@ UI tests added in Issue 06 (#81), all in `client/tests/sprint2-ui.test.tsx`, lev
 
 ### Requirement links
 
-Each feature traces to the Sprint 2 scope in `PROJECT_PLAN.md` ("Sprint 2: core expansion"). The Deliverable 1 SRS FR numbers are not stored in the repository, because `docs/srs.md` holds only the Lab 7 amendment. **Before this PR merges, fill the FR column below from the Deliverable 1 SRS.** The same IDs then go into the Part D traceability matrix.
+Each feature traces to the Sprint 2 scope in `PROJECT_PLAN.md` ("Sprint 2: core expansion"). The FR/BR column uses the Deliverable 1 SRS IDs, filled in v1.0.3 (Issue 08) from the Deliverable 2 report, Part D. The Deliverable 1 self-registration rule is now BR-15 (REV-04), because BR-12 is the approved no-overdraft rule.
 
 | Sprint 2 scope item (`PROJECT_PLAN.md`) | Feature | Deliverable 1 FR / BR |
 |---|---|---|
-| Create and manage all five account types | F-08 | _fill from D1 SRS_ |
-| Wallet and bank-account management | F-08, F-09 | _fill from D1 SRS_ |
-| Improved opening-balance management | F-09 | _fill from D1 SRS_ |
-| Loan Given workflows | F-10 | _fill from D1 SRS_ |
-| Loan Taken and borrowing workflows | F-11 | _fill from D1 SRS_ |
-| Loan repayments beyond the Sprint 1 card repayment | F-10, F-11 | _fill from D1 SRS_ |
-| Transfers | F-12 | _fill from D1 SRS_ |
-| Transaction corrections | F-13 | _fill from D1 SRS_ |
-| Transaction search and filtering | F-14 | _fill from D1 SRS_ |
+| Create and manage all five account types | F-08 | FR-06, BR-04, BR-13 |
+| Wallet and bank-account management | F-08, F-09 | FR-05, FR-06, FR-07 |
+| Improved opening-balance management | F-09 | FR-07, BR-11, BR-12 |
+| Loan Given workflows | F-10 | FR-11, FR-14, BR-14 |
+| Loan Taken and borrowing workflows | F-11 | FR-09, FR-12, FR-14 |
+| Loan repayments beyond the Sprint 1 card repayment | F-10, F-11 | FR-10, FR-11, BR-14 |
+| Transfers | F-12 | FR-13, BR-03 |
+| Transaction corrections | F-13 | FR-17, BR-01, BR-02, BR-09 |
+| Transaction search and filtering | F-14 | FR-18, BR-04 |
 | BR-12 no overdraft (approved Lab 7 change) extended to every Cash outflow | F-12 (shared), F-09, F-10, F-13 | BR-12 |
 
 New business rules proposed by these contracts are **BR-13** and **BR-14**. Check them against BR-01 to BR-11 in the Deliverable 1 SRS before merge. If an existing rule already covers one, use that ID instead.
@@ -143,6 +143,7 @@ All three are additive, so existing rows stay valid. The migrations run through 
 
 | Version | Date | Change | Issue |
 |---|---|---|---|
+| 1.0.3 | 2026-11-29 | Filled the Deliverable 1 FR/BR column in the requirement links. No rule changed. | 08 |
 | 1.0.2 | 2026-11-25 | Clarified that loan totals are additive summary fields and the F-05/F-06 regression tests check existing income/expense values plus the new fields. | #01 |
 | 1.0.1 | 2026-11-25 | Owners changed: F-08 to F-11 → Thanaphon; F-12 to F-14 → Tana (reviewers swapped). No contract content changed. | #73 |
 | 1.0 | 2026-11-25 | First Sprint 2 contract set: allocation matrix, balance rule D-10, BR-12 extension, shared validation and data changes. | #73 |

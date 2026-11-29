@@ -83,3 +83,19 @@ Hiding an account the user no longer uses. An archived account cannot be used in
 ## Correction
 
 Editing or deleting one of the user's own transactions (F-13). Every rule that applies on creation is re-checked, and balances are recalculated from the corrected data.
+
+## Category total
+
+The sum of a single Income or Expense account's lines over a date range (F-15). Category accounts have no balance; their figure is always a period total.
+
+## Favourite
+
+A user's own transaction marked with a star so it can be found and duplicated quickly (F-16). It changes no balance.
+
+## Duplicate (draft)
+
+A new, unsaved transaction pre-filled from an existing one (F-17). It becomes a real transaction only when the user saves it, after every rule is checked.
+
+## Report
+
+Income, expenses and net per month over a chosen range, with category totals (F-18).
