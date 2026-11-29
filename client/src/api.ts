@@ -13,11 +13,14 @@ export type TransactionAllocation = { id: number; allocationType: AllocationType
 export type FormType = "PAYMENT_OR_CHARGE" | "RECEIVE_MONEY";
 export type MoneyTransaction = {
   id: number; formType: FormType; totalAmount: string; transactionDate: string; createdAt: string;
-  updatedAt?: string; note?: string | null; sourceAccount: AccountRef | null; receivingAccount: AccountRef | null;
+  updatedAt?: string; note?: string | null; isFavorite?: boolean; favoritedAt?: string | null;
+  sourceAccount: AccountRef | null; receivingAccount: AccountRef | null;
   allocations: TransactionAllocation[];
 };
 export type FinancialSummary = { income: string; expenses: string; loansGivenOutstanding?: string; loansTakenOutstanding?: string };
 export type AccountBalances = { accounts: Array<{ accountId: number; balance: string }> };
+export type CategoryTotal = { accountId: number; name: string; type: "INCOME" | "EXPENSE"; archived: boolean; total: string };
+export type CategorySummary = { from: string; to: string; income: string; expenses: string; categories: CategoryTotal[] };
 export type AllocationInput = { accountId: number; allocationType: AllocationType; amount: string };
 export type PaymentBody = { totalAmount: string; date: string; sourceAccountId: number; allocations: AllocationInput[]; note?: string };
 export type ReceiveBody = { totalAmount: string; date: string; receivingAccountId: number; allocations: AllocationInput[]; note?: string };
@@ -94,8 +97,21 @@ export function searchTransactions(token: string, filters: SearchFilters, page: 
   params.set("pageSize", String(pageSize));
   return request<SearchPage>(`/api/transactions/search?${params.toString()}`, token);
 }
+// F-16 favourites (docs/sprints/sprint-3/F-16-favorites.md).
+export function markFavorite(token: string, transactionId: number) {
+  return request<MoneyTransaction>(`/api/transactions/${transactionId}/favorite`, token, { method: "PUT" });
+}
+export function unmarkFavorite(token: string, transactionId: number) {
+  return request<null>(`/api/transactions/${transactionId}/favorite`, token, { method: "DELETE" });
+}
+export function getFavorites(token: string, page = 1, pageSize = 20) {
+  return request<SearchPage>(`/api/transactions/favorites?${new URLSearchParams({ page: String(page), pageSize: String(pageSize) }).toString()}`, token);
+}
 export function getFinancialSummary(token: string) { return request<FinancialSummary>("/api/summaries", token); }
 export function getAccountBalances(token: string) { return request<AccountBalances>("/api/summaries/balances", token); }
+export function getCategorySummary(token: string, from: string, to: string) {
+  return request<CategorySummary>(`/api/summaries/categories?${new URLSearchParams({ from, to }).toString()}`, token);
+}
 export function getAdminUsers(token: string) { return request<AdminUser[]>("/api/admin/users", token); }
 export function setUserEnabled(token: string, userId: number, enabled: boolean) {
   return request<AdminUser>(`/api/admin/users/${userId}/status`, token, send("PATCH", { enabled }));

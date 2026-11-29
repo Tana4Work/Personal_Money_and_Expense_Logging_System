@@ -14,6 +14,7 @@
   --pm-negative: #f28b82;
   --pm-warning: #fdd663;
   --pm-accent: #ce93d8;
+  --pm-indicator: #00a67e;
   --pm-radius-sm: 8px;
   --pm-radius-md: 16px;
   --pm-radius-lg: 24px;
@@ -36,6 +37,28 @@
   color-scheme: dark;
 }
 
+
+/* Light theme (UI-specs.md v2.2). Same components; only the tokens change. Bootstrap's --bs-* mappings above read these. */
+[data-bs-theme="light"] {
+  --pm-primary-text: #00785b;
+  --pm-background: #f6f7f9;
+  --pm-surface: #ffffff;
+  --pm-surface-raised: #eef0f3;
+  --pm-border: #d0d4da;
+  --pm-text: #1f2328;
+  --pm-text-muted: #5a6270;
+  --pm-positive: #1e7a3c;
+  --pm-negative: #c4302b;
+  --pm-warning: #8a5d00;
+  --pm-accent: #8e3fa6;
+  --pm-indicator: #00785b;
+  --pm-shadow: 0 1px 3px rgba(16, 24, 40, 0.1);
+  --bs-link-color-rgb: 0, 120, 91;
+  --bs-link-hover-color-rgb: 0, 120, 91;
+  --bs-link-hover-color: var(--pm-primary-text);
+  color-scheme: light;
+}
+
 body { min-width: 320px; min-height: 100dvh; margin: 0; background: var(--pm-background); color: var(--pm-text); font-family: var(--pm-font); font-size: 1rem; line-height: 1.6; }
 .text-secondary { color: var(--pm-text-muted) !important; }
 h1 { font-size: clamp(1.75rem, 3vw, 2.25rem); font-weight: 700; letter-spacing: -0.01em; margin-bottom: 0.25rem; }
@@ -48,11 +71,11 @@ h2, .h5 { font-weight: 600; }
 .topbar { position: sticky; top: 0; z-index: 100; background: var(--pm-background); border-bottom: 1px solid var(--pm-border); }
 .topbar-inner { display: flex; align-items: center; gap: 1.5rem; max-width: 1280px; margin: 0 auto; padding: 0.75rem 1.5rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--pm-text); font-weight: 700; text-decoration: none; white-space: nowrap; }
-.brand svg { color: var(--pm-primary); }
+.brand svg { color: var(--pm-indicator); }
 .main-nav { display: flex; gap: 0.25rem; flex: 1; overflow-x: auto; }
 .nav-item { display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--pm-text-muted); padding: 0.5rem 0.75rem; font-size: 0.9375rem; white-space: nowrap; transition: color 200ms ease-out; }
 .nav-item:hover { color: var(--pm-text); }
-.nav-item[aria-current="page"] { color: var(--pm-text); font-weight: 500; border-bottom-color: var(--pm-primary); }
+.nav-item[aria-current="page"] { color: var(--pm-text); font-weight: 500; border-bottom-color: var(--pm-indicator); }
 .user-area { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
 .user-label { font-size: 0.875rem; white-space: nowrap; }
 .role-pill, .badge-pill { display: inline-block; border-radius: var(--pm-radius-lg); padding: 0.125rem 0.6rem; font-size: 0.75rem; font-weight: 500; background: var(--pm-surface-raised); color: var(--pm-text); border: 1px solid var(--pm-border); }
@@ -94,8 +117,8 @@ h2, .h5 { font-weight: 600; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; }
 .form-control, .form-select { background-color: var(--pm-surface-raised); border: 1px solid var(--pm-border); color: var(--pm-text); border-radius: var(--pm-radius-sm); }
 .form-control::placeholder { color: var(--pm-text-muted); }
-.form-control:focus, .form-select:focus { background-color: var(--pm-surface-raised); color: var(--pm-text); border-color: var(--pm-primary); box-shadow: none; outline: 2px solid var(--pm-primary); outline-offset: 2px; }
-.btn:focus-visible, .nav-item:focus-visible, .brand:focus-visible, .segmented button:focus-visible, .form-check-input:focus-visible { outline: 2px solid var(--pm-primary); outline-offset: 2px; box-shadow: none; }
+.form-control:focus, .form-select:focus { background-color: var(--pm-surface-raised); color: var(--pm-text); border-color: var(--pm-indicator); box-shadow: none; outline: 2px solid var(--pm-indicator); outline-offset: 2px; }
+.btn:focus-visible, .nav-item:focus-visible, .brand:focus-visible, .segmented button:focus-visible, .form-check-input:focus-visible { outline: 2px solid var(--pm-indicator); outline-offset: 2px; box-shadow: none; }
 .btn { border-radius: var(--pm-radius-sm); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; transition: background-color 200ms ease-out, box-shadow 200ms ease-out, transform 100ms ease-out; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -109,8 +132,9 @@ h2, .h5 { font-weight: 600; }
 .btn-icon { background: transparent; border: 0; color: var(--pm-text-muted); padding: 0.5rem; min-width: 2.25rem; min-height: 2.25rem; }
 .btn-icon:hover { background: var(--pm-surface-raised); color: var(--pm-text); }
 .btn-icon-danger:hover { color: var(--pm-negative); }
+.btn-star.is-favorite, .btn-star.is-favorite:hover { color: var(--pm-warning); }
 .form-check-input { background-color: var(--pm-surface-raised); border-color: var(--pm-border); }
-.form-check-input:checked { background-color: var(--pm-primary); border-color: var(--pm-primary); }
+.form-check-input:checked { background-color: var(--pm-indicator); border-color: var(--pm-indicator); }
 
 /* Segmented tabs (Record) */
 .segmented { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1.5rem; background: var(--pm-background); border: 1px solid var(--pm-border); border-radius: var(--pm-radius-sm); flex-wrap: wrap; }
@@ -140,8 +164,9 @@ h2, .h5 { font-weight: 600; }
 .pager { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1rem; }
 
 /* Sign in */
+.login-theme-toggle { position: absolute; top: 0.75rem; right: 0.75rem; }
 .login-page { display: grid; min-height: 100dvh; place-items: center; padding: 1.25rem; background: var(--pm-background); }
-.login-card { width: min(100%, 27rem); background: var(--pm-surface); border: 1px solid var(--pm-border); border-radius: var(--pm-radius-md); padding: clamp(1.5rem, 5vw, 2.5rem); box-shadow: var(--pm-shadow); }
+.login-card { position: relative; width: min(100%, 27rem); background: var(--pm-surface); border: 1px solid var(--pm-border); border-radius: var(--pm-radius-md); padding: clamp(1.5rem, 5vw, 2.5rem); box-shadow: var(--pm-shadow); }
 
 @keyframes pm-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pm-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }

@@ -1,0 +1,66 @@
+# Issue 08 light theme (UI-specs v2.2, AC-118-UI) - GREEN evidence (full suites, F-15 and light theme together)
+# Branch: SP3-08-F15-contracts-category-summaries  RED test commit: f665598  GREEN commit: 4aa4d1e
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16; WebAssembly Prisma engine swap in src/prisma.ts,
+# uncommitted, sandbox-only). Application code is exactly commit 4aa4d1e.
+# Result: server 18 files / 97 tests passed, client 4 files / 21 tests passed (20 + TEST-121), 0 failed, 0 skipped.
+# Client build, server type check (real src/prisma.ts) and client type check pass.
+
+## Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run
+
+ RUN  v2.1.9 <repo>/client
+
+ ✓ tests/App.test.tsx (10 tests) 2377ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 520ms
+   ✓ authentication and account UI > records received salary and refreshes financial history 352ms
+   ✓ authentication and account UI > records a split credit-card purchase and refreshes expense history 396ms
+ ✓ tests/sprint2-ui.test.tsx (9 tests) 2864ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests 317ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 808ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI) 311ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 613ms
+ ✓ tests/sprint3-ui.test.tsx (1 test) 407ms
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 406ms
+ ✓ tests/theme-ui.test.tsx (1 test) 185ms
+
+ Test Files  4 passed (4)
+      Tests  21 passed (21)
+   Start at  14:24:20
+   Duration  9.05s (transform 325ms, setup 155ms, collect 1.12s, tests 5.83s, environment 1.17s, prepare 200ms)
+
+
+## Command: cd server && npx vitest run
+
+ RUN  v2.1.9 <repo>/server
+
+ ✓ tests/f13-transaction-corrections.api.test.ts (9 tests) 2338ms
+   ✓ F-13 transaction corrections > TEST-69 edits a payment's amount, lines and note and persists the change (AC-75) 404ms
+   ✓ F-13 transaction corrections > TEST-76 edits and deletes Sprint 1 journey transactions with correct balances (AC-82) 322ms
+ ✓ tests/f14-transaction-search.api.test.ts (8 tests) 1199ms
+ ✓ tests/f08-account-management.api.test.ts (8 tests) 1131ms
+ ✓ tests/f15-category-summaries.api.test.ts (7 tests) 746ms
+ ✓ tests/f10-loan-given.api.test.ts (6 tests) 1239ms
+ ✓ tests/f06-repayment-overview.api.test.ts (7 tests) 843ms
+ ✓ tests/f11-loan-taken-borrowing.api.test.ts (7 tests) 1318ms
+ ✓ tests/f12-transfers.api.test.ts (8 tests) 821ms
+ ✓ tests/f09-opening-balance-management.api.test.ts (5 tests) 658ms
+ ✓ tests/f03-opening-balance.api.test.ts (6 tests) 570ms
+ ✓ tests/f05-split-payment.api.test.ts (3 tests) 379ms
+ ✓ tests/f04-receive-money.api.test.ts (3 tests) 377ms
+ ✓ tests/f02-account-foundation.api.test.ts (6 tests) 368ms
+ ✓ tests/f01-auth-role-access.api.test.ts (7 tests) 503ms
+ ✓ tests/demo-seed-recovery.test.ts (1 test) 145ms
+ ✓ tests/f07-user-registration.api.test.ts (3 tests) 224ms
+ ✓ tests/f12-balance-calculation.unit.test.ts (1 test) 1ms
+ ✓ tests/readiness.api.test.ts (2 tests) 5ms
+
+ Test Files  18 passed (18)
+      Tests  97 passed (97)
+   Start at  14:24:05
+   Duration  14.34s (transform 488ms, setup 0ms, collect 1.17s, tests 12.86s, environment 0ms, prepare 83ms)
+
+
+## Command: npm --prefix client run build; tsc --noEmit (server); cd client && npx tsc --noEmit
+dist/assets/index-beUSB9GT.js                                   208.79 kB │ gzip: 61.59 kB
+✓ built in 2.48s
+tsc (real prisma.ts) exit: 0
+client tsc exit: 0

@@ -65,6 +65,7 @@ function transactionResponse(transaction: {
   createdAt: Date;
   updatedAt: Date;
   note: string | null;
+  favoritedAt: Date | null;
   sourceAccount: { id: number; name: string; type: string; subtype: string } | null;
   receivingAccount: { id: number; name: string; type: string; subtype: string } | null;
   allocations: Array<{ id: number; allocationType: string; amount: { toString(): string }; account: { id: number; name: string; type: string; subtype: string } }>;
@@ -77,6 +78,8 @@ function transactionResponse(transaction: {
     createdAt: transaction.createdAt.toISOString(),
     updatedAt: transaction.updatedAt.toISOString(),
     note: transaction.note,
+    isFavorite: transaction.favoritedAt !== null,
+    favoritedAt: transaction.favoritedAt ? transaction.favoritedAt.toISOString() : null,
     sourceAccount: transaction.sourceAccount,
     receivingAccount: transaction.receivingAccount,
     allocations: transaction.allocations.map((line) => ({
@@ -820,7 +823,7 @@ app.get("/api/transactions", asyncRoute(async (req, res) => {
 
 // F-14 Transaction search and filtering (docs/sprints/sprint-2/F-14-transaction-search.md, decision D-9).
 // Registered before /api/transactions/:transactionId so "search" is not read as a transaction ID.
-const searchParameterNames = ["from", "to", "accountId", "formType", "allocationType", "minAmount", "maxAmount", "q", "page", "pageSize"] as const;
+const searchParameterNames = ["from", "to", "accountId", "formType", "allocationType", "minAmount", "maxAmount", "q", "favorite", "page", "pageSize"] as const;
 
 function parsePositiveInteger(raw: string, maximum = Number.MAX_SAFE_INTEGER): number | null {
   if (!/^\d+$/.test(raw)) return null;
@@ -885,6 +888,12 @@ app.get("/api/transactions/search", asyncRoute(async (req, res) => {
     where.note = { contains: text, mode: "insensitive" };
   }
 
+  if (raw.favorite !== undefined) {
+    // F-16: only "true" is accepted; it limits the result to favourites.
+    if (raw.favorite !== "true") { invalid("favorite"); return; }
+    where.favoritedAt = { not: null };
+  }
+
   const page = raw.page === undefined ? 1 : parsePositiveInteger(raw.page);
   if (!page) { invalid("page"); return; }
   const pageSize = raw.pageSize === undefined ? 20 : parsePositiveInteger(raw.pageSize, 100);
@@ -903,6 +912,60 @@ app.get("/api/transactions/search", asyncRoute(async (req, res) => {
     }),
   ]);
   res.status(200).json({ items: transactions.map(transactionResponse), page, pageSize, total });
+}));
+
+// F-16 favourites (docs/sprints/sprint-3/F-16-favorites.md, decision D-15). Registered before /:transactionId.
+app.get("/api/transactions/favorites", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const readPositive = (name: "page" | "pageSize", fallback: number, maximum?: number) => {
+    const value = req.query[name];
+    if (value === undefined) return fallback;
+    return typeof value === "string" ? parsePositiveInteger(value, maximum) : null;
+  };
+  const page = readPositive("page", 1);
+  if (!page) { res.status(400).json({ error: "Invalid search parameter: page." }); return; }
+  const pageSize = readPositive("pageSize", 20, 100);
+  if (!pageSize) { res.status(400).json({ error: "Invalid search parameter: pageSize." }); return; }
+  const where: Prisma.TransactionWhereInput = { ownerUserId: user.id, favoritedAt: { not: null } };
+  const [total, transactions] = await Promise.all([
+    getPrisma().transaction.count({ where }),
+    getPrisma().transaction.findMany({
+      where, orderBy: [{ favoritedAt: "desc" }, { id: "desc" }], skip: (page - 1) * pageSize, take: pageSize, include: transactionInclude,
+    }),
+  ]);
+  res.status(200).json({ items: transactions.map(transactionResponse), page, pageSize, total });
+}));
+
+async function loadOwnTransaction(req: Request, res: Response) {
+  const user = await requireUser(req, res);
+  if (!user) return null;
+  const transactionId = Number(req.params.transactionId);
+  if (!Number.isInteger(transactionId) || transactionId <= 0) { res.status(400).json({ error: "A valid transaction ID is required." }); return null; }
+  const transaction = await getPrisma().transaction.findUnique({ where: { id: transactionId }, include: transactionInclude });
+  if (!transaction) { res.status(404).json({ error: "Transaction not found." }); return null; }
+  if (transaction.ownerUserId !== user.id) { res.status(403).json({ error: "Transaction access is not allowed." }); return null; }
+  return transaction;
+}
+
+// Marking is idempotent and keeps the first favoritedAt. Neither call changes updatedAt: the financial record is unchanged.
+app.put("/api/transactions/:transactionId/favorite", asyncRoute(async (req, res) => {
+  const transaction = await loadOwnTransaction(req, res);
+  if (!transaction) return;
+  if (transaction.favoritedAt) { res.status(200).json(transactionResponse(transaction)); return; }
+  const updated = await getPrisma().transaction.update({
+    where: { id: transaction.id }, data: { favoritedAt: new Date(), updatedAt: transaction.updatedAt }, include: transactionInclude,
+  });
+  res.status(200).json(transactionResponse(updated));
+}));
+
+app.delete("/api/transactions/:transactionId/favorite", asyncRoute(async (req, res) => {
+  const transaction = await loadOwnTransaction(req, res);
+  if (!transaction) return;
+  if (transaction.favoritedAt) {
+    await getPrisma().transaction.update({ where: { id: transaction.id }, data: { favoritedAt: null, updatedAt: transaction.updatedAt } });
+  }
+  res.status(204).end();
 }));
 
 app.get("/api/transactions/:transactionId", asyncRoute(async (req, res) => {
@@ -1082,6 +1145,64 @@ app.get("/api/summaries/balances", asyncRoute(async (req, res) => {
   if (!user) return;
   const balances = await calculateAccountBalances(getPrisma(), user.id);
   res.status(200).json({ accounts: balances });
+}));
+
+// F-15 category spending summaries (docs/sprints/sprint-3/F-15-category-summaries.md). Both dates are required (D-14),
+// so the result never depends on the server clock. Only INCOME and EXPENSE lines count (BR-03).
+app.get("/api/summaries/categories", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const readDate = (name: "from" | "to") => {
+    const value = req.query[name];
+    return typeof value === "string" ? { text: value, date: parseCalendarDate(value) } : null;
+  };
+  const from = readDate("from");
+  if (!from?.date) { res.status(400).json({ error: "Invalid summary parameter: from." }); return; }
+  const to = readDate("to");
+  if (!to?.date) { res.status(400).json({ error: "Invalid summary parameter: to." }); return; }
+  if (from.date > to.date) { res.status(400).json({ error: "The start date must not be after the end date." }); return; }
+
+  const prisma = getPrisma();
+  const categoryTypes = [AccountType.INCOME, AccountType.EXPENSE];
+  const [categoryAccounts, lineSums] = await Promise.all([
+    prisma.account.findMany({ where: { ownerUserId: user.id, type: { in: categoryTypes } }, select: { id: true, name: true, type: true, archivedAt: true } }),
+    prisma.allocationLine.groupBy({
+      by: ["accountId", "allocationType"],
+      where: {
+        allocationType: { in: [AllocationType.INCOME, AllocationType.EXPENSE] },
+        // Inclusive calendar range: up to the start of the day after `to` (same rule as F-14).
+        transaction: { ownerUserId: user.id, transactionDate: { gte: from.date, lt: new Date(to.date.getTime() + 24 * 60 * 60 * 1000) } },
+      },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const totalFor = (account: { id: number; type: AccountType }) => lineSums
+    .filter((line) => line.accountId === account.id && String(line.allocationType) === String(account.type))
+    .reduce((sum, line) => sum.add(line._sum.amount ?? 0), new Prisma.Decimal(0));
+  const categories = categoryAccounts
+    .map((account) => ({ account, total: totalFor(account) }))
+    .filter(({ account, total }) => account.archivedAt === null || !total.isZero())
+    .sort((left, right) => {
+      if (left.account.type !== right.account.type) return left.account.type === AccountType.EXPENSE ? -1 : 1;
+      const byTotal = right.total.comparedTo(left.total);
+      if (byTotal !== 0) return byTotal;
+      if (left.account.name !== right.account.name) return left.account.name < right.account.name ? -1 : 1;
+      return left.account.id - right.account.id;
+    });
+  const sumOf = (type: AccountType) => categories
+    .filter(({ account }) => account.type === type)
+    .reduce((sum, { total }) => sum.add(total), new Prisma.Decimal(0));
+
+  res.status(200).json({
+    from: from.text,
+    to: to.text,
+    income: sumOf(AccountType.INCOME).toString(),
+    expenses: sumOf(AccountType.EXPENSE).toString(),
+    categories: categories.map(({ account, total }) => ({
+      accountId: account.id, name: account.name, type: account.type, archived: account.archivedAt !== null, total: total.toString(),
+    })),
+  });
 }));
 
 app.get("/api/admin/users", asyncRoute(async (req, res) => {

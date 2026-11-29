@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Pencil, SearchX, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ChevronLeft, ChevronRight, Pencil, SearchX, Star, Trash2 } from "lucide-react";
 import type { Account, MoneyTransaction, PaymentBody, ReceiveBody, SearchFilters, SearchPage } from "../api.js";
-import { calendarDate } from "../format.js";
+import { calendarDate, formatMoney } from "../format.js";
 import { PaymentForm, ReceiveForm, usableAccounts } from "../components/forms.js";
 import { ConfirmDialog, Dialog, EmptyState, Money, Notice, lineTypeLabel } from "../components/ui.js";
 
@@ -9,9 +9,15 @@ export type HistoryActions = {
   search: (filters: SearchFilters, page: number) => Promise<SearchPage>;
   update: (transactionId: number, body: PaymentBody | ReceiveBody) => Promise<void>;
   remove: (transactionId: number) => Promise<void>;
+  // F-16 favourites: no balance changes, so no workspace refresh is needed.
+  favorites: (page: number) => Promise<SearchPage>;
+  setFavorite: (transactionId: number, favorite: boolean) => Promise<void>;
 };
+type HistoryTab = "All" | "Favorites";
+const historyTabs: HistoryTab[] = ["All", "Favorites"];
 
 const emptyFilters: SearchFilters = { from: "", to: "", accountId: "", formType: "", allocationType: "", minAmount: "", maxAmount: "", q: "" };
+const describe = (transaction: MoneyTransaction) => `${calendarDate(transaction.transactionDate)} ${formatMoney(transaction.totalAmount)}`;
 const hasFilters = (filters: SearchFilters) => Object.values(filters).some((value) => (value ?? "").trim() !== "");
 
 // Money flow: a payment goes from its source to its lines; a receipt goes from its lines into the receiving account.
@@ -34,15 +40,36 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
   const [editing, setEditing] = useState<MoneyTransaction | null>(null);
   const [deleting, setDeleting] = useState<MoneyTransaction | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<HistoryTab>("All");
+  const [starring, setStarring] = useState<number | null>(null);
 
-  const load = useCallback(async (filters: SearchFilters, pageNumber: number) => {
+  const load = useCallback(async (filters: SearchFilters, pageNumber: number, view: HistoryTab = "All") => {
     setLoading(true); setError("");
-    try { setResult(await actions.search(filters, pageNumber)); }
+    try { setResult(view === "Favorites" ? await actions.favorites(pageNumber) : await actions.search(filters, pageNumber)); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to search transactions."); }
     finally { setLoading(false); }
   }, [actions]);
 
-  useEffect(() => { void load(applied, page); }, [load, applied, page]);
+  useEffect(() => { void load(applied, page, tab); }, [load, applied, page, tab]);
+
+  function switchTab(next: HistoryTab) { if (next === tab) return; setMessage(""); setResult(null); setTab(next); setPage(1); }
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const next = historyTabs[(historyTabs.indexOf(tab) + 1) % historyTabs.length];
+    switchTab(next);
+    document.getElementById(`${id}-tab-${next}`)?.focus();
+  }
+
+  async function toggleFavorite(transaction: MoneyTransaction) {
+    const favorite = !transaction.isFavorite;
+    setStarring(transaction.id); setError(""); setMessage("");
+    try {
+      await actions.setFavorite(transaction.id, favorite);
+      if (tab === "Favorites") await load(applied, page, tab);
+      else setResult((current) => current && { ...current, items: current.items.map((item) => item.id === transaction.id ? { ...item, isFavorite: favorite } : item) });
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to update favorites."); }
+    finally { setStarring(null); }
+  }
 
   function apply(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setMessage(""); setApplied({ ...draft }); setPage(1); }
   function clear() { setDraft(emptyFilters); setApplied(emptyFilters); setPage(1); setMessage(""); }
@@ -51,11 +78,11 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
   async function saveEdit(transaction: MoneyTransaction, body: PaymentBody | ReceiveBody) {
     await actions.update(transaction.id, body);
     setEditing(null); setMessage("Transaction updated.");
-    await load(applied, page);
+    await load(applied, page, tab);
   }
   async function confirmDelete(transaction: MoneyTransaction) {
     setBusy(true); setError(""); setMessage("");
-    try { await actions.remove(transaction.id); setMessage("Transaction deleted."); await load(applied, page); }
+    try { await actions.remove(transaction.id); setMessage("Transaction deleted."); await load(applied, page, tab); }
     catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to delete the transaction."); }
     finally { setBusy(false); setDeleting(null); }
   }
@@ -75,7 +102,12 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
 
   return <section aria-labelledby="history-heading">
     <div className="page-header"><div><p className="eyebrow">HISTORY</p><h1 id="history-heading">History</h1><p className="text-secondary mb-0">Search, correct or delete your transactions.</p></div></div>
-    <form className="pm-card filter-bar" aria-label="Search filters" onSubmit={apply}>
+    <div className="segmented mb-3" role="tablist" aria-label="History view">
+      {historyTabs.map((name) => <button key={name} type="button" role="tab" id={`${id}-tab-${name}`} aria-selected={tab === name} aria-controls={`${id}-panel`}
+        tabIndex={tab === name ? 0 : -1} className={tab === name ? "active" : undefined} onClick={() => switchTab(name)} onKeyDown={onTabKey}>{name}</button>)}
+    </div>
+    <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
+    {tab === "All" && <form className="pm-card filter-bar" aria-label="Search filters" onSubmit={apply}>
       <div><label className="form-label" htmlFor={`${id}-from`}>From</label><input className="form-control" id={`${id}-from`} type="date" value={draft.from} onChange={set("from")} /></div>
       <div><label className="form-label" htmlFor={`${id}-to`}>To</label><input className="form-control" id={`${id}-to`} type="date" value={draft.to} onChange={set("to")} /></div>
       <div><label className="form-label" htmlFor={`${id}-account`}>Account</label><select className="form-select" id={`${id}-account`} value={draft.accountId} onChange={set("accountId")}>
@@ -88,12 +120,14 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
       <div><label className="form-label" htmlFor={`${id}-max`}>Max amount</label><input className="form-control money-input" id={`${id}-max`} type="text" inputMode="decimal" value={draft.maxAmount} onChange={set("maxAmount")} /></div>
       <div><label className="form-label" htmlFor={`${id}-q`}>Note contains</label><input className="form-control" id={`${id}-q`} type="text" maxLength={100} value={draft.q} onChange={set("q")} /></div>
       <div className="filter-actions"><button className="btn btn-primary" type="submit">Apply filters</button><button className="btn btn-ghost" type="button" onClick={clear}>Clear</button></div>
-    </form>
+    </form>}
     <Notice error={error} message={message} />
     <div className="pm-card">
       <div className="pm-card-header"><p className="mb-0 text-secondary" aria-live="polite">{loading && !result ? "Loading…" : `${total} ${total === 1 ? "transaction" : "transactions"}`}</p></div>
       {loading && !result ? <div className="skeleton-block" aria-hidden="true" />
-        : total === 0 ? (hasFilters(applied)
+        : total === 0 ? (tab === "Favorites"
+          ? <EmptyState icon={Star} text="No favorites yet. Select the star on a transaction to add it." />
+          : hasFilters(applied)
           ? <EmptyState icon={SearchX} text="No transactions match these filters." action={<button type="button" className="btn btn-ghost btn-sm" onClick={clear}>Clear filters</button>} />
           : <EmptyState icon={SearchX} text="No transactions yet." action={<button type="button" className="btn btn-ghost btn-sm" onClick={onRecord}>Record a transaction</button>} />)
           : <>
@@ -106,6 +140,10 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
                 <td className="text-secondary">{transaction.note ?? ""}</td>
                 <td className="text-end"><Money value={transaction.totalAmount} tone={transaction.formType === "RECEIVE_MONEY" ? "positive" : "plain"} /></td>
                 <td className="text-end text-nowrap">
+                  <button type="button" className={`btn btn-icon btn-star${transaction.isFavorite ? " is-favorite" : ""}`} aria-pressed={Boolean(transaction.isFavorite)} disabled={starring === transaction.id}
+                    aria-label={transaction.isFavorite ? `Remove ${describe(transaction)} from favorites` : `Add ${describe(transaction)} to favorites`} onClick={() => void toggleFavorite(transaction)}>
+                    <Star aria-hidden="true" size={16} fill={transaction.isFavorite ? "currentColor" : "none"} />
+                  </button>
                   <button type="button" className="btn btn-icon" aria-label={`Edit transaction ${transaction.id}`} onClick={() => setEditing(transaction)}><Pencil aria-hidden="true" size={16} /></button>
                   <button type="button" className="btn btn-icon btn-icon-danger" aria-label={`Delete transaction ${transaction.id}`} onClick={() => setDeleting(transaction)}><Trash2 aria-hidden="true" size={16} /></button>
                 </td>
@@ -117,6 +155,7 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
               <button type="button" className="btn btn-ghost btn-sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>Next page <ChevronRight aria-hidden="true" size={16} /></button>
             </div>
           </>}
+    </div>
     </div>
     {editing && <Dialog title="Edit transaction" onClose={() => setEditing(null)} wide>
       {editing.formType === "PAYMENT_OR_CHARGE"
