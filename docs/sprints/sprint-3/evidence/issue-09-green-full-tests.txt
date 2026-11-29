@@ -1,0 +1,67 @@
+# Issue 09 F-16 Favorite transactions and favorites list - GREEN evidence (full suites)
+# Branch: SP3-09-F16-favorites  RED test commit: 0603fde  GREEN commit: 77014e0
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16; WebAssembly Prisma engine swap in src/prisma.ts,
+# uncommitted, sandbox-only). The test database was built by applying every migration SQL file in order, including
+# the new 20261129010000_sprint3_transaction_favorite. Application code is exactly commit 77014e0.
+# Result: server 19 files / 103 tests passed (97 before + TEST-101 to TEST-106), client 4 files / 22 tests passed
+# (21 before + TEST-107), 0 failed, 0 skipped. Builds and both type checks pass. No existing test was changed.
+
+## Command: cd server && npx vitest run
+
+ RUN  v2.1.9 <repo>/server
+
+ ✓ tests/f13-transaction-corrections.api.test.ts (9 tests) 1966ms
+ ✓ tests/f14-transaction-search.api.test.ts (8 tests) 1102ms
+ ✓ tests/f08-account-management.api.test.ts (8 tests) 1124ms
+ ✓ tests/f15-category-summaries.api.test.ts (7 tests) 758ms
+ ✓ tests/f10-loan-given.api.test.ts (6 tests) 1306ms
+ ✓ tests/f06-repayment-overview.api.test.ts (7 tests) 888ms
+ ✓ tests/f11-loan-taken-borrowing.api.test.ts (7 tests) 1421ms
+ ✓ tests/f12-transfers.api.test.ts (8 tests) 942ms
+ ✓ tests/f16-favorites.api.test.ts (6 tests) 1755ms
+   ✓ F-16 favorite transactions and favorites list > TEST-103 lists favourites newest first with paging, and search can filter favourites (AC-100) 773ms
+ ✓ tests/f09-opening-balance-management.api.test.ts (5 tests) 643ms
+ ✓ tests/f03-opening-balance.api.test.ts (6 tests) 655ms
+ ✓ tests/f05-split-payment.api.test.ts (3 tests) 347ms
+ ✓ tests/f04-receive-money.api.test.ts (3 tests) 428ms
+ ✓ tests/f02-account-foundation.api.test.ts (6 tests) 412ms
+ ✓ tests/f01-auth-role-access.api.test.ts (7 tests) 541ms
+ ✓ tests/demo-seed-recovery.test.ts (1 test) 129ms
+ ✓ tests/f07-user-registration.api.test.ts (3 tests) 206ms
+ ✓ tests/f12-balance-calculation.unit.test.ts (1 test) 1ms
+ ✓ tests/readiness.api.test.ts (2 tests) 6ms
+
+ Test Files  19 passed (19)
+      Tests  103 passed (103)
+   Start at  14:38:56
+   Duration  15.72s (transform 363ms, setup 0ms, collect 809ms, tests 14.63s, environment 0ms, prepare 60ms)
+
+
+## Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run
+
+ RUN  v2.1.9 <repo>/client
+
+ ✓ tests/App.test.tsx (10 tests) 2495ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 527ms
+   ✓ authentication and account UI > records received salary and refreshes financial history 382ms
+   ✓ authentication and account UI > records a split credit-card purchase and refreshes expense history 452ms
+   ✓ authentication and account UI > records a credit-card repayment and refreshes the overview 324ms
+ ✓ tests/sprint2-ui.test.tsx (9 tests) 3055ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests 346ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 939ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 669ms
+ ✓ tests/sprint3-ui.test.tsx (2 tests) 636ms
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 356ms
+ ✓ tests/theme-ui.test.tsx (1 test) 177ms
+
+ Test Files  4 passed (4)
+      Tests  22 passed (22)
+   Start at  14:39:13
+   Duration  9.48s (transform 350ms, setup 142ms, collect 1.09s, tests 6.36s, environment 1.17s, prepare 186ms)
+
+
+## Command: npm --prefix client run build; tsc --noEmit (server); cd client && npx tsc --noEmit
+dist/assets/index-DTdbXfU0.js                                   211.38 kB │ gzip: 62.32 kB
+✓ built in 2.32s
+tsc (real prisma.ts) exit: 0
+client tsc exit: 0
