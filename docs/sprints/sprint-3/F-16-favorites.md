@@ -1,6 +1,6 @@
 # F-16 Favorite Transactions and Favorites List
 
-**Contract version:** 1.0 (Sprint 3, Issue 08). Implementation: Issue 09, branch `SP3-09-F16-favorites`.
+**Contract version:** 1.1 (Sprint 3, Issue 08; revised in Issue 09). Implementation: Issue 09, branch `SP3-09-F16-favorites`.
 **Shared rules:** [Sprint 3 README](README.md) and [Sprint 2 README](../sprint-2/README.md) §5.
 
 ## Requirements
@@ -19,7 +19,7 @@ Out of scope: favourite templates that are not real transactions, shared favouri
 
 ## Workflow
 
-1. In History (or a transaction's details), the user selects the star on a transaction. It becomes a favourite.
+1. In History, the user selects the star on a transaction row. It becomes a favourite.
 2. Selecting the star again removes it.
 3. The **Favorites** view in History lists favourites, newest favourite first, with paging.
 4. Deleting a transaction (F-13) also removes it from favourites. Editing it keeps the favourite.
@@ -51,8 +51,8 @@ Errors: invalid ID → 400 `"A valid transaction ID is required."`; unknown ID �
 
 ## UI
 
-- History rows and the transaction details show a star toggle button labelled "Add <date> <amount> to favorites" or "Remove … from favorites", with `aria-pressed`.
-- History gets two tabs, **All** and **Favorites**. Favorites uses the list endpoint with the same paging controls.
+- Each History row shows a star toggle button labelled "Add <date> <amount> to favorites" or "Remove <date> <amount> from favorites" (for example "Add 2026-11-20 200.00 to favorites"), with `aria-pressed`.
+- History gets two tabs (`role="tab"`), **All** and **Favorites**. Favorites uses the list endpoint with the same paging controls; the search filters apply to **All** only.
 - Empty Favorites: "No favorites yet. Select the star on a transaction to add it."
 - A failed toggle shows the server message and the star returns to its previous state.
 
@@ -90,4 +90,5 @@ File `server/tests/f16-favorites.api.test.ts` (API/DB) and `client/tests/sprint3
 
 | Version | Date | Change | Issue |
 |---|---|---|---|
+| 1.1 | 2026-11-29 | The star lives on History rows only (the app has no separate transaction-details view); exact label format; filters apply to the All tab. No API or rule change. | 09 |
 | 1.0 | 2026-11-29 | First contract. | 08 |
