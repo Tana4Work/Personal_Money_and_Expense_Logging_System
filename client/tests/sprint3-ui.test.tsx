@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.js";
 
-// Sprint 3 UI acceptance criteria (docs/sprints/sprint-3/). TEST-100 AC-97-UI (F-15 Reports screen).
+// Sprint 3 UI acceptance criteria (docs/sprints/sprint-3/). TEST-100 AC-97-UI (F-15 Reports screen),
+// TEST-107 AC-104-UI (F-16 favourites in History).
 
 type Json = Record<string, unknown> | unknown[] | null;
 type Route = { method: string; path: string | RegExp; reply: (body: any, url: URL) => { status?: number; body?: Json } };
@@ -138,5 +139,55 @@ describe("Sprint 3 UI", () => {
     await actor.click(screen.getByRole("button", { name: "Apply" }));
     expect(await screen.findByText("No income or spending in this period.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI)", async () => {
+    const ref = (id: number, name: string, type: string, subtype: string) => ({ id, name, type, subtype });
+    const tx = (id: number, day: number, amount: string, isFavorite = false) => ({
+      id, formType: "PAYMENT_OR_CHARGE", totalAmount: amount, transactionDate: `2026-11-${day}T00:00:00.000Z`,
+      createdAt: "2026-11-20T01:00:00.000Z", updatedAt: "2026-11-20T01:00:00.000Z", note: null,
+      isFavorite, favoritedAt: isFavorite ? "2026-11-29T01:00:00.000Z" : null,
+      sourceAccount: ref(1, "Bank", "CASH", "BANK"), receivingAccount: null,
+      allocations: [{ id: id * 10, allocationType: "EXPENSE", amount, account: ref(6, "Dining", "EXPENSE", "OTHER") }],
+    });
+    let rent = tx(1, 20, "200", false);
+    const lunch = tx(2, 21, "75.5", false);
+    let favouriteReplies: Array<{ status?: number; body: Json }> = [];
+    const calls = mockApi([
+      { method: "GET", path: "/api/transactions/search", reply: () => ({ body: { items: [lunch, rent], page: 1, pageSize: 20, total: 2 } }) },
+      { method: "PUT", path: "/api/transactions/1/favorite", reply: () => { rent = { ...rent, isFavorite: true, favoritedAt: "2026-11-29T01:00:00.000Z" }; return { body: rent }; } },
+      { method: "DELETE", path: "/api/transactions/1/favorite", reply: () => { rent = { ...rent, isFavorite: false, favoritedAt: null }; return { status: 204, body: null }; } },
+      { method: "PUT", path: "/api/transactions/2/favorite", reply: () => ({ status: 403, body: { error: "Transaction access is not allowed." } }) },
+      { method: "GET", path: "/api/transactions/favorites", reply: () => favouriteReplies.shift()! },
+    ]);
+    const actor = await startSignedIn();
+    await go(actor, "History");
+
+    const addRent = await screen.findByRole("button", { name: "Add 2026-11-20 200.00 to favorites" });
+    expect(addRent).toHaveAttribute("aria-pressed", "false");
+    await actor.click(addRent);
+    const removeRent = await screen.findByRole("button", { name: "Remove 2026-11-20 200.00 from favorites" });
+    expect(removeRent).toHaveAttribute("aria-pressed", "true");
+    expect(calls.filter((call) => call.method === "PUT" && call.url.pathname === "/api/transactions/1/favorite")).toHaveLength(1);
+
+    await actor.click(screen.getByRole("button", { name: "Add 2026-11-21 75.50 to favorites" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Transaction access is not allowed.");
+    expect(screen.getByRole("button", { name: "Add 2026-11-21 75.50 to favorites" })).toHaveAttribute("aria-pressed", "false");
+
+    favouriteReplies = [{ body: { items: [rent], page: 1, pageSize: 20, total: 1 } }, { body: { items: [], page: 1, pageSize: 20, total: 0 } }];
+    await actor.click(screen.getByRole("tab", { name: "Favorites" }));
+    expect(screen.getByRole("tab", { name: "Favorites" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => expect(calls.some((call) => call.url.pathname === "/api/transactions/favorites")).toBe(true));
+    const favouritesCall = calls.find((call) => call.url.pathname === "/api/transactions/favorites")!;
+    expect(Object.fromEntries(favouritesCall.url.searchParams)).toEqual({ page: "1", pageSize: "20" });
+    expect(await screen.findByText("1 transaction")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /2026-11-21 75\.50/ })).not.toBeInTheDocument();
+
+    await actor.click(screen.getByRole("button", { name: "Remove 2026-11-20 200.00 from favorites" }));
+    expect(await screen.findByText("No favorites yet. Select the star on a transaction to add it.")).toBeInTheDocument();
+    expect(calls.filter((call) => call.method === "DELETE" && call.url.pathname === "/api/transactions/1/favorite")).toHaveLength(1);
+
+    await actor.click(screen.getByRole("tab", { name: "All" }));
+    expect(await screen.findByText("2 transactions")).toBeInTheDocument();
   });
 });
