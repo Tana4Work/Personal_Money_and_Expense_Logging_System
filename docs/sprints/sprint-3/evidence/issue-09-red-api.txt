@@ -1,0 +1,172 @@
+# Issue 09 F-16 Favorite transactions and favorites list - RED evidence (API/DB)
+# Branch: SP3-09-F16-favorites  Base: sprint3-staging a236f42  Contract revision: e23cedd (F-16 v1.1)  RED test commit: 0603fde
+# Command: cd server && npx vitest run tests/f16-favorites.api.test.ts
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline on a236f42: server 97/97, client 21/21 passed.
+# Expected failure reason: the favourite endpoints do not exist (404) and transactions have no isFavorite/favoritedAt fields (TEST-102).
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ❯ tests/f16-favorites.api.test.ts (6 tests | 6 failed) 1198ms
+   × F-16 favorite transactions and favorites list > TEST-101 marks a transaction as a favourite and stores it (AC-98) 149ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-16 favorite transactions and favorites list > TEST-102 marking and unmarking are idempotent and leave updatedAt unchanged (AC-99) 153ms
+     → expected { id: 2, …(9) } to match object { Object (isFavorite, favoritedAt) }
+(14 matching properties omitted from actual)
+   × F-16 favorite transactions and favorites list > TEST-103 lists favourites newest first with paging, and search can filter favourites (AC-100) 77ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-16 favorite transactions and favorites list > TEST-104 deleting a favourite removes it from the list; editing keeps it (AC-101) 60ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-16 favorite transactions and favorites list > TEST-105 favouriting changes no balance, summary or category total (AC-102) 118ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-16 favorite transactions and favorites list > TEST-106 protects favourites by owner, role and session; unknown IDs give 404 (AC-103) 161ms
+     → expected 403 "Forbidden", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-101 marks a transaction as a favourite and stores it (AC-98)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f16-favorites.api.test.ts:87:42
+     85|     const token = await login(emails.user);
+     86|     const id = transactionIds[0];
+     87|     const marked = await mark(token, id).expect(200);
+       |                                          ^
+     88|     expect(marked.body).toMatchObject({ id, isFavorite: true });
+     89|     expect(typeof marked.body.favoritedAt).toBe("string");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-102 marking and unmarking are idempotent and leave updatedAt unchanged (AC-99)
+AssertionError: expected { id: 2, …(9) } to match object { Object (isFavorite, favoritedAt) }
+(14 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  Object {
+-   "favoritedAt": null,
+-   "isFavorite": false,
++   "allocations": Array [
++     Object {
++       "account": Object {
++         "id": 2,
++         "name": "Dining",
++         "subtype": "OTHER",
++         "type": "EXPENSE",
++       },
++       "allocationType": "EXPENSE",
++       "amount": "11",
++       "id": 2,
++     },
++   ],
++   "createdAt": "2026-11-29T07:35:43.009Z",
++   "formType": "PAYMENT_OR_CHARGE",
++   "id": 2,
++   "note": null,
++   "receivingAccount": null,
++   "sourceAccount": Object {
++     "id": 1,
++     "name": "Bank",
++     "subtype": "BANK",
++     "type": "CASH",
++   },
++   "totalAmount": "11",
++   "transactionDate": "2026-11-02T00:00:00.000Z",
++   "updatedAt": "2026-11-29T07:35:43.009Z",
+  }
+
+ ❯ tests/f16-favorites.api.test.ts:105:20
+    103|     const id = transactionIds[1];
+    104|     const before = (await detail(token, id).expect(200)).body;
+    105|     expect(before).toMatchObject({ isFavorite: false, favoritedAt: nul…
+       |                    ^
+    106| 
+    107|     const first = await mark(token, id).expect(200);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-103 lists favourites newest first with paging, and search can filter favourites (AC-100)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f16-favorites.api.test.ts:122:52
+    120|     const token = await login(emails.user);
+    121|     const chosen = transactionIds.slice(2, 27);
+    122|     for (const id of chosen) await mark(token, id).expect(200);
+       |                                                    ^
+    123|     const expected = [...chosen].reverse();
+    124| 
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-104 deleting a favourite removes it from the list; editing keeps it (AC-101)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f16-favorites.api.test.ts:150:34
+    148|     const token = await login(emails.user);
+    149|     const [deletedId, editedId] = [transactionIds[27], transactionIds[…
+    150|     await mark(token, deletedId).expect(200);
+       |                                  ^
+    151|     await mark(token, editedId).expect(200);
+    152| 
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-105 favouriting changes no balance, summary or category total (AC-102)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f16-favorites.api.test.ts:173:43
+    171|     });
+    172|     const before = await snapshot();
+    173|     await mark(token, transactionIds[29]).expect(200);
+       |                                           ^
+    174|     expect(await snapshot()).toEqual(before);
+    175|     await unmark(token, transactionIds[29]).expect(204);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  tests/f16-favorites.api.test.ts > F-16 favorite transactions and favorites list > TEST-106 protects favourites by owner, role and session; unknown IDs give 404 (AC-103)
+Error: expected 403 "Forbidden", got 404 "Not Found"
+ ❯ tests/f16-favorites.api.test.ts:186:40
+    184|     const id = transactionIds[30];
+    185| 
+    186|     expect((await mark(otherToken, id).expect(403)).body).toEqual({ er…
+       |                                        ^
+    187|     await unmark(otherToken, id).expect(403);
+    188|     await mark(userToken, otherTransactionId).expect(403);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+ Test Files  1 failed (1)
+      Tests  6 failed (6)
+   Start at  14:35:41
+   Duration  2.05s (transform 220ms, setup 0ms, collect 614ms, tests 1.20s, environment 0ms, prepare 73ms)
+

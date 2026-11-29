@@ -86,12 +86,14 @@ model Transaction {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @default(now()) @updatedAt
   note               String?             @db.VarChar(200)
+  favoritedAt        DateTime?
   owner              User                @relation("TransactionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
   sourceAccount      Account?            @relation("TransactionSource", fields: [sourceAccountId], references: [id], onDelete: Restrict)
   receivingAccount   Account?            @relation("TransactionReceiving", fields: [receivingAccountId], references: [id], onDelete: Restrict)
   allocations        AllocationLine[]
 
   @@index([ownerUserId, transactionDate])
+  @@index([ownerUserId, favoritedAt])
   @@index([receivingAccountId])
   @@index([sourceAccountId])
 }

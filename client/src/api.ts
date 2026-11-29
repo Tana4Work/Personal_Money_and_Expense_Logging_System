@@ -13,7 +13,8 @@ export type TransactionAllocation = { id: number; allocationType: AllocationType
 export type FormType = "PAYMENT_OR_CHARGE" | "RECEIVE_MONEY";
 export type MoneyTransaction = {
   id: number; formType: FormType; totalAmount: string; transactionDate: string; createdAt: string;
-  updatedAt?: string; note?: string | null; sourceAccount: AccountRef | null; receivingAccount: AccountRef | null;
+  updatedAt?: string; note?: string | null; isFavorite?: boolean; favoritedAt?: string | null;
+  sourceAccount: AccountRef | null; receivingAccount: AccountRef | null;
   allocations: TransactionAllocation[];
 };
 export type FinancialSummary = { income: string; expenses: string; loansGivenOutstanding?: string; loansTakenOutstanding?: string };
@@ -95,6 +96,16 @@ export function searchTransactions(token: string, filters: SearchFilters, page: 
   params.set("page", String(page));
   params.set("pageSize", String(pageSize));
   return request<SearchPage>(`/api/transactions/search?${params.toString()}`, token);
+}
+// F-16 favourites (docs/sprints/sprint-3/F-16-favorites.md).
+export function markFavorite(token: string, transactionId: number) {
+  return request<MoneyTransaction>(`/api/transactions/${transactionId}/favorite`, token, { method: "PUT" });
+}
+export function unmarkFavorite(token: string, transactionId: number) {
+  return request<null>(`/api/transactions/${transactionId}/favorite`, token, { method: "DELETE" });
+}
+export function getFavorites(token: string, page = 1, pageSize = 20) {
+  return request<SearchPage>(`/api/transactions/favorites?${new URLSearchParams({ page: String(page), pageSize: String(pageSize) }).toString()}`, token);
 }
 export function getFinancialSummary(token: string) { return request<FinancialSummary>("/api/summaries", token); }
 export function getAccountBalances(token: string) { return request<AccountBalances>("/api/summaries/balances", token); }
