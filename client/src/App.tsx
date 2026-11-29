@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, HandCoins, History as HistoryIcon, LayoutDashboard, LogOut, PenLine, PieChart, Wallet } from "lucide-react";
 import {
-  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser,
+  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser, getFavorites, markFavorite, unmarkFavorite,
   getFinancialSummary, getTransactions, login, logout, recordOpeningBalance, recordPayment, recordReceivedMoney, recordRepayment,
   recordTransfer, renameAccount, restoreAccount, searchTransactions, setUserEnabled, updateTransaction,
   type Account, type AccountBalances, type AdminUser, type FinancialSummary, type MoneyTransaction, type SafeUser,
@@ -126,6 +126,8 @@ export default function App() {
     search: (filters, page) => searchTransactions(token!, filters, page),
     update: (transactionId, body) => after(() => updateTransaction(token!, transactionId, body))(),
     remove: (transactionId) => after(() => deleteTransaction(token!, transactionId))(),
+    favorites: (page) => getFavorites(token!, page),
+    setFavorite: async (transactionId, favorite) => { if (favorite) await markFavorite(token!, transactionId); else await unmarkFavorite(token!, transactionId); },
   }), [after, token]);
 
   // F-15: the Reports screen loads its own data when opened (D-13), so the sign-in request order is unchanged.

@@ -132,6 +132,7 @@ h2, .h5 { font-weight: 600; }
 .btn-icon { background: transparent; border: 0; color: var(--pm-text-muted); padding: 0.5rem; min-width: 2.25rem; min-height: 2.25rem; }
 .btn-icon:hover { background: var(--pm-surface-raised); color: var(--pm-text); }
 .btn-icon-danger:hover { color: var(--pm-negative); }
+.btn-star.is-favorite, .btn-star.is-favorite:hover { color: var(--pm-warning); }
 .form-check-input { background-color: var(--pm-surface-raised); border-color: var(--pm-border); }
 .form-check-input:checked { background-color: var(--pm-indicator); border-color: var(--pm-indicator); }
 
