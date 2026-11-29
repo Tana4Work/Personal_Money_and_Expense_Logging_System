@@ -15,6 +15,7 @@ import { Overview } from "./screens/Overview.js";
 import { RecordScreen, type RecordActions } from "./screens/Record.js";
 import { Reports } from "./screens/Reports.js";
 import { SignIn } from "./screens/SignIn.js";
+import { ThemeToggle, useThemeMode } from "./themeMode.js";
 
 const SESSION_TOKEN_KEY = "pmels-session-token";
 export type ScreenName = "Overview" | "Accounts" | "Record" | "Loans" | "History" | "Reports";
@@ -24,6 +25,7 @@ const screens: Array<{ name: ScreenName; icon: typeof Wallet }> = [
 ];
 
 export default function App() {
+  const { theme, toggle: toggleTheme } = useThemeMode();
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem(SESSION_TOKEN_KEY));
   const [user, setUser] = useState<SafeUser | null>(null);
   const [error, setError] = useState("");
@@ -132,7 +134,7 @@ export default function App() {
   function navigate(next: ScreenName) { setLoanIntent(null); setScreen(next); }
 
   if (restoringSession) return <main className="container py-4"><p role="status">Restoring your session…</p></main>;
-  if (!user || !token) return <SignIn busy={busy} error={error} onSubmit={signIn} />;
+  if (!user || !token) return <SignIn busy={busy} error={error} onSubmit={signIn} themeToggle={<ThemeToggle theme={theme} onToggle={toggleTheme} className="login-theme-toggle" />} />;
   return <div className="app-shell">
     <header className="topbar">
       <div className="topbar-inner">
@@ -143,6 +145,7 @@ export default function App() {
           </button>)}
         </nav>}
         <div className="user-area">
+          <ThemeToggle theme={theme} onToggle={toggleTheme} />
           <span className="user-label">{user.name} <span className="role-pill">{user.role}</span></span>
           <button className="btn btn-ghost btn-sm" type="button" disabled={busy} onClick={() => void signOut()}><LogOut aria-hidden="true" size={16} /> Log out</button>
         </div>
