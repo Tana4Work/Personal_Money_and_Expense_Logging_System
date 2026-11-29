@@ -1,0 +1,160 @@
+# Issue 08 F-15 Category spending summaries - RED evidence (API/DB)
+# Branch: SP3-08-F15-contracts-category-summaries  Base: sprint3-staging 2f9109d  Contracts commit: dbf3ec9  RED test commit: 73c51a5
+# Command: cd server && npx vitest run tests/f15-category-summaries.api.test.ts
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline on v2.0.0 (92b5782): server 90/90, client 19/19 passed.
+# Expected failure reason: GET /api/summaries/categories is not implemented (HTTP 404).
+
+
+ RUN  v2.1.9 <repo>/server
+
+ ❯ tests/f15-category-summaries.api.test.ts (7 tests | 7 failed) 868ms
+   × F-15 category spending summaries > TEST-93 totals each category for the Sprint 1 journey (AC-90) 88ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-94 includes lines on both edge days and excludes lines one day outside (AC-91) 60ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-95 never counts transfers, borrowing, loans, repayments or opening balances (AC-92) 108ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-96 lists every active category, archived ones only with a total, in the specified order (AC-93) 46ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-97 reflects a correction and a delete on the next request (AC-94) 82ms
+     → expected 200 "OK", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-98 rejects missing, invalid, repeated and reversed dates (AC-95) 50ms
+     → expected 400 "Bad Request", got 404 "Not Found"
+   × F-15 category spending summaries > TEST-99 keeps data private, denies Administrators and requires a session (AC-96) 52ms
+     → expected 200 "OK", got 404 "Not Found"
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-93 totals each category for the Sprint 1 journey (AC-90)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:130:79
+    128|   it("TEST-93 totals each category for the Sprint 1 journey (AC-90)", …
+    129|     const token = await login(emails.user);
+    130|     const response = await categories(token, "from=2026-11-04&to=2026-…
+       |                                                                               ^
+    131| 
+    132|     expect(response.body).toMatchObject({ from: "2026-11-04", to: "202…
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-94 includes lines on both edge days and excludes lines one day outside (AC-91)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:139:79
+    137|   it("TEST-94 includes lines on both edge days and excludes lines one …
+    138|     const token = await login(emails.user);
+    139|     const november = await categories(token, "from=2026-11-01&to=2026-…
+       |                                                                               ^
+    140|     expect(totalsByName(november.body.categories)).toMatchObject({ Din…
+    141|     expect(november.body.expenses).toBe("2220");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-95 never counts transfers, borrowing, loans, repayments or opening balances (AC-92)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:152:79
+    150|       .send({ amount: "60000.00", date: "2026-11-07" }).expect(200);
+    151| 
+    152|     const response = await categories(token, "from=2026-11-06&to=2026-…
+       |                                                                               ^
+    153|     expect(response.body.income).toBe("0");
+    154|     expect(response.body.expenses).toBe("0");
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-96 lists every active category, archived ones only with a total, in the specified order (AC-93)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:160:79
+    158|   it("TEST-96 lists every active category, archived ones only with a t…
+    159|     const token = await login(emails.user);
+    160|     const response = await categories(token, "from=2026-11-01&to=2026-…
+       |                                                                               ^
+    161|     const list = response.body.categories as Category[];
+    162| 
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-97 reflects a correction and a delete on the next request (AC-94)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:182:80
+    180|       allocations: [{ accountId: accounts.dining, allocationType: "EXP…
+    181|     }).expect(200);
+    182|     const afterEdit = await categories(token, "from=2026-11-01&to=2026…
+       |                                                                                ^
+    183|     expect(totalsByName(afterEdit.body.categories)).toMatchObject({ Di…
+    184| 
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-98 rejects missing, invalid, repeated and reversed dates (AC-95)
+Error: expected 400 "Bad Request", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:202:55
+    200|     ];
+    201|     for (const [query, error] of cases) {
+    202|       const response = await categories(token, query).expect(400);
+       |                                                       ^
+    203|       expect(response.body).toEqual({ error });
+    204|     }
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  tests/f15-category-summaries.api.test.ts > F-15 category spending summaries > TEST-99 keeps data private, denies Administrators and requires a session (AC-96)
+Error: expected 200 "OK", got 404 "Not Found"
+ ❯ tests/f15-category-summaries.api.test.ts:209:74
+    207|   it("TEST-99 keeps data private, denies Administrators and requires a…
+    208|     const token = await login(emails.user);
+    209|     const own = await categories(token, "from=2026-11-01&to=2026-11-30…
+       |                                                                          ^
+    210|     expect((own.body.categories as Category[]).some((category) => cate…
+    211|     expect(Number(own.body.expenses)).toBeLessThan(5000);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:404:14
+ ❯ node_modules/supertest/lib/test.js:460:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:437:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:302:23
+ ❯ localAssert node_modules/supertest/lib/test.js:220:38
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:227:13
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  14:05:12
+   Duration  2.04s (transform 512ms, setup 0ms, collect 865ms, tests 868ms, environment 0ms, prepare 163ms)
+

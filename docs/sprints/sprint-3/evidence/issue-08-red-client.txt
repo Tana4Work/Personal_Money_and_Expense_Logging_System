@@ -1,0 +1,103 @@
+# Issue 08 F-15 Category spending summaries - RED evidence (client)
+# Branch: SP3-08-F15-contracts-category-summaries  Base: sprint3-staging 2f9109d  Contracts commit: dbf3ec9  RED test commit: 73c51a5
+# Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run tests/sprint3-ui.test.tsx
+# Environment: Claude sandbox (Linux, Node v22.23.5, PostgreSQL 16). The native Prisma engine download is blocked here, so
+# src/prisma.ts was swapped (uncommitted, sandbox-only) for Prisma's bundled WebAssembly PostgreSQL engine via @prisma/adapter-pg.
+# Application code was unchanged. Baseline on v2.0.0 (92b5782): server 90/90, client 19/19 passed.
+# Expected failure reason: the Reports screen and its navigation item do not exist yet.
+
+
+ RUN  v2.1.9 <repo>/client
+
+ ❯ tests/sprint3-ui.test.tsx (1 test | 1 failed) 128ms
+   × Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 127ms
+     → Unable to find an accessible element with the role "button" and name "Reports"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Overview":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Accounts":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Record":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Loans":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "History":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/sprint3-ui.test.tsx > Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI)
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "Reports"
+
+Here are the accessible roles:
+
+  button:
+
+  Name "Overview":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Accounts":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Record":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "Loans":
+  ...
+
+  --------------------------------------------------button:
+
+  Name "History":
+  ...
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+...
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ go tests/sprint3-ui.test.tsx:58:78
+     56| 
+     57| async function go(actor: ReturnType<typeof userEvent.setup>, screenNam…
+     58|   await actor.click(within(screen.getByRole("navigation", { name: "Mai…
+       |                                                                              ^
+     59|   return screen.findByRole("heading", { level: 1, name: screenName });
+     60| }
+ ❯ tests/sprint3-ui.test.tsx:102:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  14:05:17
+   Duration  2.25s (transform 327ms, setup 119ms, collect 742ms, tests 128ms, environment 1.03s, prepare 68ms)
+

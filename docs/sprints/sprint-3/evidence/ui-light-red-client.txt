@@ -1,0 +1,52 @@
+# Issue 08 light theme (UI-specs v2.2, AC-118-UI) - RED evidence (client, full client suite)
+# Branch: SP3-08-F15-contracts-category-summaries  Base for this part: F-15 GREEN evidence 5c01dab  Spec commit: b584ead  RED test commit: f665598
+# Command: cd client && DEBUG_PRINT_LIMIT=0 npx vitest run
+# Environment: Claude sandbox (Linux, Node v22.23.5). Client tests use a mocked fetch; no database involved.
+# Baseline before this test: client 20/20 passed (after F-15).
+# Expected failure reason: the app never sets data-bs-theme on <html> and has no theme switch. The other 20 tests pass.
+
+
+ RUN  v2.1.9 <repo>/client
+
+ ✓ tests/App.test.tsx (10 tests) 2515ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 560ms
+   ✓ authentication and account UI > records received salary and refreshes financial history 395ms
+   ✓ authentication and account UI > records a split credit-card purchase and refreshes expense history 447ms
+   ✓ authentication and account UI > TEST-31 displays the server's insufficient-balance repayment message 319ms
+ ✓ tests/sprint2-ui.test.tsx (9 tests) 2771ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 817ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-89 records a transfer between Cash accounts and shows the server's BR-12 message (AC-74-UI) 341ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI) 301ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 518ms
+ ✓ tests/sprint3-ui.test.tsx (1 test) 310ms
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 309ms
+ ❯ tests/theme-ui.test.tsx (1 test | 1 failed) 78ms
+   × Light theme (UI-specs v2.2) > TEST-121 switches between dark and light, remembers the choice and sends no request (AC-118-UI) 77ms
+     → expected null to be 'dark' // Object.is equality
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/theme-ui.test.tsx > Light theme (UI-specs v2.2) > TEST-121 switches between dark and light, remembers the choice and sends no request (AC-118-UI)
+AssertionError: expected null to be 'dark' // Object.is equality
+
+- Expected: 
+"dark"
+
++ Received: 
+null
+
+ ❯ tests/theme-ui.test.tsx:41:21
+     39| 
+     40|     await screen.findByRole("heading", { name: "Welcome back" });
+     41|     expect(theme()).toBe("dark");
+       |                     ^
+     42|     await actor.click(screen.getByRole("button", { name: "Switch to li…
+     43|     expect(theme()).toBe("light");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 20 passed (21)
+   Start at  14:23:36
+   Duration  9.47s (transform 389ms, setup 209ms, collect 1.28s, tests 5.67s, environment 1.57s, prepare 198ms)
+

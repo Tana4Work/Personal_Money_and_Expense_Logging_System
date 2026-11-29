@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { register } from "../api.js";
 
 // Sign-in and register (F-01, F-07). Behaviour unchanged from Sprint 1; restyled per UI-specs.md v2.0.
-export function SignIn({ busy, error, onSubmit }: { busy: boolean; error: string; onSubmit: (email: string, password: string) => Promise<void> }) {
+export function SignIn({ busy, error, onSubmit, themeToggle }: { busy: boolean; error: string; onSubmit: (email: string, password: string) => Promise<void>; themeToggle?: ReactNode }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [message, setMessage] = useState(""); const [localError, setLocalError] = useState("");
@@ -15,6 +15,7 @@ export function SignIn({ busy, error, onSubmit }: { busy: boolean; error: string
   }
   return <main className="login-page">
     <section className="login-card" aria-labelledby="login-title">
+      {themeToggle}
       <p className="eyebrow">PERSONAL MONEY</p>
       <h1 id="login-title">{mode === "login" ? "Welcome back" : "Create your account"}</h1>
       <p className="text-secondary">{mode === "login" ? "Sign in to view your financial accounts." : "Create a normal user account to start tracking your money."}</p>

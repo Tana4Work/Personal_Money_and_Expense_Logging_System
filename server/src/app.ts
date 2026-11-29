@@ -1084,6 +1084,64 @@ app.get("/api/summaries/balances", asyncRoute(async (req, res) => {
   res.status(200).json({ accounts: balances });
 }));
 
+// F-15 category spending summaries (docs/sprints/sprint-3/F-15-category-summaries.md). Both dates are required (D-14),
+// so the result never depends on the server clock. Only INCOME and EXPENSE lines count (BR-03).
+app.get("/api/summaries/categories", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const readDate = (name: "from" | "to") => {
+    const value = req.query[name];
+    return typeof value === "string" ? { text: value, date: parseCalendarDate(value) } : null;
+  };
+  const from = readDate("from");
+  if (!from?.date) { res.status(400).json({ error: "Invalid summary parameter: from." }); return; }
+  const to = readDate("to");
+  if (!to?.date) { res.status(400).json({ error: "Invalid summary parameter: to." }); return; }
+  if (from.date > to.date) { res.status(400).json({ error: "The start date must not be after the end date." }); return; }
+
+  const prisma = getPrisma();
+  const categoryTypes = [AccountType.INCOME, AccountType.EXPENSE];
+  const [categoryAccounts, lineSums] = await Promise.all([
+    prisma.account.findMany({ where: { ownerUserId: user.id, type: { in: categoryTypes } }, select: { id: true, name: true, type: true, archivedAt: true } }),
+    prisma.allocationLine.groupBy({
+      by: ["accountId", "allocationType"],
+      where: {
+        allocationType: { in: [AllocationType.INCOME, AllocationType.EXPENSE] },
+        // Inclusive calendar range: up to the start of the day after `to` (same rule as F-14).
+        transaction: { ownerUserId: user.id, transactionDate: { gte: from.date, lt: new Date(to.date.getTime() + 24 * 60 * 60 * 1000) } },
+      },
+      _sum: { amount: true },
+    }),
+  ]);
+
+  const totalFor = (account: { id: number; type: AccountType }) => lineSums
+    .filter((line) => line.accountId === account.id && String(line.allocationType) === String(account.type))
+    .reduce((sum, line) => sum.add(line._sum.amount ?? 0), new Prisma.Decimal(0));
+  const categories = categoryAccounts
+    .map((account) => ({ account, total: totalFor(account) }))
+    .filter(({ account, total }) => account.archivedAt === null || !total.isZero())
+    .sort((left, right) => {
+      if (left.account.type !== right.account.type) return left.account.type === AccountType.EXPENSE ? -1 : 1;
+      const byTotal = right.total.comparedTo(left.total);
+      if (byTotal !== 0) return byTotal;
+      if (left.account.name !== right.account.name) return left.account.name < right.account.name ? -1 : 1;
+      return left.account.id - right.account.id;
+    });
+  const sumOf = (type: AccountType) => categories
+    .filter(({ account }) => account.type === type)
+    .reduce((sum, { total }) => sum.add(total), new Prisma.Decimal(0));
+
+  res.status(200).json({
+    from: from.text,
+    to: to.text,
+    income: sumOf(AccountType.INCOME).toString(),
+    expenses: sumOf(AccountType.EXPENSE).toString(),
+    categories: categories.map(({ account, total }) => ({
+      accountId: account.id, name: account.name, type: account.type, archived: account.archivedAt !== null, total: total.toString(),
+    })),
+  });
+}));
+
 app.get("/api/admin/users", asyncRoute(async (req, res) => {
   if (!(await requireAdministrator(req, res))) return;
   const users = await getPrisma().user.findMany({

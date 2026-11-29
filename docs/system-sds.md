@@ -1,4 +1,4 @@
-# System-Level Software Design Specification — Lab 7 and Sprint 2 Amendments
+# System-Level Software Design Specification — Lab 7, Sprint 2 and Sprint 3 Amendments
 
 This file records the Lab 7 design amendment. The project scope, data model, API plan, and role/ownership matrix remain documented in [PROJECT_PLAN.md](../PROJECT_PLAN.md).
 
@@ -32,3 +32,11 @@ This is a design contract for Issue #63; implementation and runtime verification
 
   Every one requires a `USER` session and derives ownership on the server.
 - **Error statuses:** 400 validation or business rule, 401 unauthenticated, 403 role or cross-owner, 404 missing, 409 conflict (duplicate account name, archive with a balance, delete while in use).
+
+## Sprint 3 design amendments (contracts v1.0, Issue 08)
+
+- **New read endpoints:** `GET /api/summaries/categories?from&to` (F-15) and `GET /api/summaries/report?from&to` (F-18). Both group `AllocationLine` rows of type `INCOME`/`EXPENSE` by account (and month for F-18), filtered by `transaction.ownerUserId` and the date range. Dates are explicit parameters (D-14).
+- **Favourites (F-16):** `PUT`/`DELETE /api/transactions/:id/favorite`, `GET /api/transactions/favorites`, optional `favorite=true` on search. Additive migration `sprint3_transaction_favorite` adds `Transaction.favoritedAt` and index `(ownerUserId, favoritedAt)` (D-15).
+- **Duplicate (F-17):** client-only; no new write path (D-16).
+- **Client:** a new **Reports** screen loads its data only when opened, so the sign-in request order is unchanged (D-13).
+- Every new endpoint requires a `USER` session and derives ownership on the server; errors follow the Sprint 2 status rules.
