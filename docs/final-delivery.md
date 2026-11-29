@@ -20,7 +20,7 @@ Numbering continues from Sprint 2: acceptance criteria from **AC-90**, tests fro
 
 | Plan # | Issue title | Branch | Owner → reviewer | Target |
 |---|---|---|---|---|
-| 08 | SP3: Sprint 3 contracts (F-15–F-18) + F-15 Category spending summaries | `SP3-08-F15-contracts-category-summaries` | Tana → Thanaphon | 29 Nov |
+| 08 | SP3: Sprint 3 contracts (F-15–F-18) + F-15 Category spending summaries + light theme (UI-specs v2.2) | `SP3-08-F15-contracts-category-summaries` | Tana → Thanaphon | 29 Nov |
 | 09 | SP3: F-16 Favorite transactions and favorites list | `SP3-09-F16-favorites` | Thanaphon → Tana (proposed) | 30 Nov |
 | 10 | SP3: F-17 Duplicate a transaction as an editable draft | `SP3-10-F17-duplicate-draft` | Thanaphon → Tana (proposed) | 30 Nov |
 | 11 | SP3: F-18 Income and expense reports | `SP3-11-F18-reports` | Tana → Thanaphon | 2 Dec |

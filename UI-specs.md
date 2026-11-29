@@ -1,5 +1,5 @@
 ---
-version: "2.0"
+version: "2.2"
 name: "PMELS Charcoal"
 description: "Dark, minimalist design system for the Personal Money and Expense Logging System. Adapted from the 'Estilo de Inteligência Generativa' design.md for a private finance tracker: calm surfaces, one green accent, monospace money."
 colors:
@@ -17,7 +17,7 @@ colors:
   negative: "#F28B82"         # debt, errors, rejected (6.74:1)
   warning: "#FDD663"          # archived and caution (11.48:1)
   accent: "#CE93D8"           # rare emphasis such as a loan badge (6.74:1); replaces #800080, which is 1.71:1 on charcoal
-  light-surface: "#FFFFFF"    # light theme only, not in Sprint 2 scope
+  light-surface: "#FFFFFF"    # light theme (v2.2): see "Light theme" for the full light token set
 typography:
   display:
     fontFamily: Inter
@@ -106,7 +106,7 @@ PMELS is a private, multi-user money tracker. The interface has three jobs: show
 - Motion: 3/10. Subtle, with feedback motion only and no decoration.
 
 - **Style:** minimalist, modern, trustworthy.
-- **Light/Dark:** dark is the default and the only theme required in Sprint 2. A light theme using `light-surface` is optional later work.
+- **Light/Dark:** dark is the default. Version 2.2 adds a light theme the user can switch to (see "Light theme").
 
 ## Colors
 
@@ -132,6 +132,41 @@ PMELS is a private, multi-user money tracker. The interface has three jobs: show
 - An amount always shows a sign or label as well, for example `−2,000.00` or `Owed 600.00`.
 - `positive` and `negative` only reinforce that sign or label.
 - Category accounts (`INCOME` and `EXPENSE`) use `text`, not `positive` or `negative`.
+
+## Light theme (v2.2, Sprint 3)
+
+The light theme uses the same components, spacing and type; only the color tokens change. It is applied with `data-bs-theme="light"` on `<html>`, so Bootstrap's own light styles and every `--pm-*` token switch together.
+
+| Token | Dark | Light | Light contrast (background / surface / raised) |
+|---|---|---|---|
+| `background` | `#202124` | `#F6F7F9` | — |
+| `surface` | `#2A2B2E` | `#FFFFFF` | — |
+| `surface-raised` | `#323336` | `#EEF0F3` | — |
+| `border` | `#3C3D41` | `#D0D4DA` | decorative only |
+| `text` | `#F0F0F0` | `#1F2328` | 14.74 / 15.80 / 13.84:1 |
+| `text-muted` | `#9AA0A6` | `#5A6270` | 5.74 / 6.15 / 5.38:1 |
+| `primary` (button fill) | `#00A67E` | `#00A67E` | 5.18:1 with `on-primary` |
+| `primary-hover` | `#1DB88F` | `#1DB88F` | 6.37:1 with `on-primary` |
+| `on-primary` | `#202124` | `#202124` | — |
+| `primary-text` | `#2BC79C` | `#00785B` | 5.10 / 5.47 / 4.79:1 |
+| `indicator` (new: active nav, focus ring, checked controls) | `#00A67E` | `#00785B` | at least 3:1 as a UI indicator; `#00A67E` is only 2.90:1 on the light background |
+| `positive` | `#81C995` | `#1E7A3C` | 5.02 / 5.38 / 4.71:1 |
+| `negative` | `#F28B82` | `#C4302B` | 5.15 / 5.52 / 4.83:1 |
+| `warning` | `#FDD663` | `#8A5D00` | 5.37 / 5.76 / 5.04:1 |
+| `accent` | `#CE93D8` | `#8E3FA6` | 5.74 / 6.16 / 5.39:1 |
+
+Shadow in light: `0 1px 3px rgba(16, 24, 40, 0.10)`. `meta theme-color` follows the background (`#202124` / `#F6F7F9`).
+
+**Theme switch.**
+
+- A ghost icon button in the top bar (before the user's name) and in the top-right corner of the Sign-in card. Its accessible name says what it does: "Switch to light theme" in dark, "Switch to dark theme" in light; the icon is a sun or a moon (`aria-hidden`).
+- The choice is stored in this browser (`localStorage`, key `pmels-theme`, value `light` or `dark`). It is not tied to the account and makes no API request.
+- With no stored choice, the theme follows the device setting (`prefers-color-scheme`); if that is unavailable, dark.
+- `client/index.html` applies the stored choice before the first paint, so there is no flash of the wrong theme. If storage is unavailable, the switch still works for the current page.
+
+| AC | Observable outcome | Test |
+|---|---|---|
+| AC-118-UI | With no stored choice and no device preference the app is dark. The switch changes `<html data-bs-theme>` to light, stores `light`, and its name becomes "Switch to dark theme"; switching again returns to dark. A stored `light` choice is used on the next load, including on Sign-in, and no request is sent for it. | TEST-121 (`client/tests/theme-ui.test.tsx`) |
 
 ## Typography
 
@@ -294,7 +329,7 @@ After a success, show a toast, reset the form, and refresh balances.
 
 ## Accessibility (WCAG 2.1 AA target)
 
-- Every text and background pair is at least 4.5:1 on `background`, `surface` and `surface-raised`. The lowest is `text-muted` on `surface-raised`, at 4.78:1. The focus ring and nav indicator are at least 3:1. `primary` is never used as text. Use `primary-text`.
+- Every text and background pair is at least 4.5:1 on `background`, `surface` and `surface-raised`. The lowest is `text-muted` on `surface-raised`, at 4.78:1. The focus ring and nav indicator are at least 3:1 (in light they use the `indicator` token). `primary` is never used as text. Use `primary-text`.
 - Every input has a visible `<label>`. Errors use `aria-describedby` and `role="alert"`.
 - Every interaction works by keyboard. Modals trap focus and return it to the opener, and Esc closes them. The tab order follows the visual order.
 - Tables use `<th scope>`. Icon-only buttons have an `aria-label`.
@@ -334,7 +369,7 @@ Unchanged by Issue 06. The session token is kept in `sessionStorage` under `pmel
 | Card shadow `0 2px 12px rgba(0,0,0,0.06)` (Components) | `0 2px 8px rgba(0,0,0,0.08)` | The source contradicts itself. Its don'ts cap shadows at 8px blur. |
 | Entry translate 16px over 420ms, 80ms stagger | 8px over 300ms, 60ms stagger | A data app is used repeatedly, and long entry motion slows it down. |
 | picsum.photos placeholder images | None | The app needs no photos, and external images are disallowed. |
-| Light theme "Full" | Dark only in Sprint 2 | Kept bounded for Deliverable 2. A light theme is optional later work. |
+| Light theme "Full" | Dark only in Sprint 2; light added in v2.2 (Sprint 3) | Kept bounded for Deliverable 2; the light theme followed in Sprint 3. |
 
 ## Implementation notes for Issue 06
 
@@ -351,7 +386,7 @@ Unchanged by Issue 06. The session token is kept in `sessionStorage` under `pmel
 | Sign-in and register, Administrator, Sign-out | Implemented in PMELS Charcoal (Issue 06, `76206e9`); behaviour unchanged from Sprint 1 |
 | Overview, Accounts, Record (Payment, Receive, Transfer, Repay), Loans, History | Implemented (Issue 06, `76206e9`) |
 | Loading, empty, validation, server-rejection and network states | Implemented: skeleton (History), empty states, inline `role="alert"` with the server's message |
-| Light theme | Not implemented (optional later work, as planned) |
+| Light theme | Implemented in Sprint 3 (v2.2, Issue 08 branch `SP3-08-F15-contracts-category-summaries`) |
 
 **Implementation choices within this spec** (Issue 06):
 
@@ -381,3 +416,4 @@ Client tests: `client/tests/App.test.tsx` (Sprint 1, navigation and money format
 | 1.0 | Sprint 1 | Described the implemented "Zen Green" theme and the F-01 to F-03 screens. Preserved unchanged in [`UI-specs-v1.0.md`](UI-specs-v1.0.md). | Sprint 1 |
 | 2.0 | 2026-11-25 | Rewritten in design.md format as the target "PMELS Charcoal" design system for the Sprint 2 UI (Issue 06), adapted from "Estilo de Inteligência Generativa" with accessibility fixes and app-specific screens. | #73 |
 | 2.1 | 2026-11-28 | Implemented in Issue 06. Status, implementation status and implementation choices recorded; authentication-state section corrected to `sessionStorage`. | #81 |
+| 2.2 | 2026-11-29 | Light theme token set with contrast ratios, the `indicator` token, and the theme switch (AC-118-UI). | 08 |
