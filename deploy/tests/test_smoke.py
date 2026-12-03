@@ -24,7 +24,7 @@ class SmokeTests(unittest.TestCase):
             '/api/ready': b'{"db":"connected"}',
             '/': b'<html></html>',
             '/api/auth/login': b'{"token":"test-session"}',
-            '/api/auth/me': b'{"id":1}',
+            '/api/auth/me': b'{"user":{"id":1}}',
             '/api/summaries': b'{"income":"0","expenses":"0","loansGivenOutstanding":"0","loansTakenOutstanding":"0"}',
             '/api/auth/logout': b'{}',
         }[path]
@@ -51,7 +51,8 @@ class SmokeTests(unittest.TestCase):
     def test_db_not_ready_fails_even_when_http_responds(self):
         def disconnected(base, path, **kwargs):
             return b'{"db":"disconnected"}' if path == '/api/ready' else self.response(base, path)
-        with patch.object(smoke, 'request', side_effect=disconnected), patch.object(smoke.time, 'sleep'):
+        with patch.dict('os.environ', {'SMOKE_EMAIL': 'smoke.user@money.local', 'SMOKE_PASSWORD': 'test-only'}, clear=True), \
+                patch.object(smoke, 'request', side_effect=disconnected), patch.object(smoke.time, 'sleep'):
             with self.assertRaisesRegex(RuntimeError, '/api/ready'):
                 smoke.check('https://demo.test')
 
