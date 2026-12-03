@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, HandCoins, History as HistoryIcon, LayoutDashboard, LogOut, PenLine, PieChart, Wallet } from "lucide-react";
 import {
-  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser, getFavorites, getTransaction, markFavorite, unmarkFavorite,
+  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser, getFavorites, getMonthlyReport, getTransaction, markFavorite, unmarkFavorite,
   getFinancialSummary, getTransactions, login, logout, recordOpeningBalance, recordPayment, recordReceivedMoney, recordRepayment,
   recordTransfer, renameAccount, restoreAccount, searchTransactions, setUserEnabled, updateTransaction,
   type Account, type AccountBalances, type AdminUser, type FinancialSummary, type MoneyTransaction, type SafeUser,
@@ -131,8 +131,9 @@ export default function App() {
     setFavorite: async (transactionId, favorite) => { if (favorite) await markFavorite(token!, transactionId); else await unmarkFavorite(token!, transactionId); },
   }), [after, token]);
 
-  // F-15: the Reports screen loads its own data when opened (D-13), so the sign-in request order is unchanged.
+  // F-15 and F-18: the Reports screen loads its data only when opened (D-13), so sign-in request order is unchanged.
   const loadCategories = useCallback((from: string, to: string) => getCategorySummary(token!, from, to), [token]);
+  const loadMonthlyReport = useCallback((from: string, to: string) => getMonthlyReport(token!, from, to), [token]);
 
   async function beginDuplicate(transactionId: number) {
     if (!token) return;
@@ -169,7 +170,7 @@ export default function App() {
           accounts={accounts} actions={recordActions} intent={loanIntent} duplicate={duplicateTransaction}
           onDuplicateCancel={() => setDuplicateTransaction(null)} onDuplicateComplete={() => setDuplicateTransaction(null)} />
         : screen === "Loans" ? <Loans accounts={accounts} balances={balances} onAddAccount={() => navigate("Accounts")} onRecord={(intent) => { setLoanIntent(intent); setScreen("Record"); }} />
-        : screen === "Reports" ? <Reports loadCategories={loadCategories} />
+        : screen === "Reports" ? <Reports loadCategories={loadCategories} loadMonthlyReport={loadMonthlyReport} />
         : <History accounts={accounts} actions={historyActions} onRecord={() => navigate("Record")} onDuplicate={beginDuplicate} />}
     </main>
   </div>;
