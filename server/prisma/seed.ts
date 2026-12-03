@@ -2,6 +2,7 @@ import { PrismaClient, UserRole } from "@prisma/client";
 import { hashPassword } from "../src/auth.js";
 import { seedAccountsForUser } from "../src/account-seed.js";
 import { seedDemoJourney, type DemoProfile } from "../src/demo-seed.js";
+import { seedSmokeUser } from "../src/smoke-user-seed.js";
 
 const prisma = new PrismaClient();
 
@@ -36,6 +37,7 @@ async function main() {
     await seedAccountsForUser(prisma, user.id);
     await seedDemoJourney(prisma, user.id, profiles[index]);
   }
+  await seedSmokeUser(prisma, userPasswordHash);
   const existingAdmin = await prisma.user.findUnique({ where: { email: "system.admin@money.local" } }) ?? await prisma.user.findUnique({ where: { email: "demo.admin@money.local" } });
   if (existingAdmin) {
     await prisma.user.update({ where: { id: existingAdmin.id }, data: { name: "System Administrator", email: "system.admin@money.local", role: UserRole.ADMINISTRATOR, enabled: true, passwordHash: adminPasswordHash } });

@@ -1,0 +1,15 @@
+Issue 12 TD-04 RED evidence
+Date: 2026-12-03 (local test run)
+
+Seed user test
+  Command: cd server; npm.cmd test -- tests/smoke-user-seed.test.ts
+  Result: failed before implementation because `server/src/smoke-user-seed.ts`
+  does not exist; the seed helper and synthetic smoke account are missing.
+
+Deployment smoke test
+  Command: python -m unittest discover -s deploy/tests -p test_smoke.py
+  Result: 2 failures, 2 passes.
+  - Missing credentials were silently reported as `SKIP login` instead of failing.
+  - The authenticated smoke path did not request `/api/summaries`.
+
+This RED run confirmed the missing seeded identity and authenticated summary check.
