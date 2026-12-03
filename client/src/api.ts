@@ -84,6 +84,9 @@ export function updateTransaction(token: string, transactionId: number, body: Pa
 export function deleteTransaction(token: string, transactionId: number) { return request<void>(`/api/transactions/${transactionId}`, token, send("DELETE")); }
 
 export function getTransactions(token: string) { return request<MoneyTransaction[]>("/api/transactions", token); }
+export function getTransaction(token: string, transactionId: number) {
+  return request<MoneyTransaction>(`/api/transactions/${transactionId}`, token);
+}
 export function searchTransactions(token: string, filters: SearchFilters, page: number, pageSize = 20) {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(filters)) {

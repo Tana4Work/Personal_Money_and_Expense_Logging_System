@@ -5,7 +5,17 @@ import { calendarDate, formatMoney, toNumber } from "../format.js";
 import { Notice } from "./ui.js";
 
 type FormKind = "payment" | "receive";
-export type Line = { key: number; type: AllocationType; accountId: string; amount: string };
+export type Line = { key: number; type: AllocationType; accountId: string; amount: string; accountUnavailable?: boolean };
+export type TransactionFormDraft = {
+  totalAmount: string;
+  date: string;
+  sourceAccountId: string;
+  receivingAccountId: string;
+  sourceUnavailable: boolean;
+  receivingUnavailable: boolean;
+  lines: Line[];
+  note: string;
+};
 
 // Allocation matrix (docs/sprints/sprint-2/README.md §2). The server enforces it; the UI only offers valid choices.
 const lineTypes: Record<FormKind, Array<{ value: AllocationType; label: string }>> = {
@@ -35,10 +45,10 @@ export function usableAccounts(accounts: Account[], keepAccountIds: Set<number> 
 }
 
 let lineKey = 0;
-const newLine = (type: AllocationType, accountId = "", amount = ""): Line => ({ key: ++lineKey, type, accountId, amount });
+const newLine = (type: AllocationType, accountId = "", amount = "", accountUnavailable = false): Line => ({ key: ++lineKey, type, accountId, amount, accountUnavailable });
 
-function AccountOptions({ accounts }: { accounts: Account[] }) {
-  return <><option value="">Select account</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.name}</option>)}</>;
+function AccountOptions({ accounts, unavailable = false }: { accounts: Account[]; unavailable?: boolean }) {
+  return <><option value="">{unavailable ? "Choose an account (the original is archived)." : "Select account"}</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.name}</option>)}</>;
 }
 
 function AllocationEditor({ kind, lines, setLines, accounts, ownAccountId, total, idPrefix }: {
@@ -53,12 +63,12 @@ function AllocationEditor({ kind, lines, setLines, accounts, ownAccountId, total
       const n = index + 1;
       return <div className="allocation-row" key={line.key}>
         <div><label className="form-label" htmlFor={`${idPrefix}-line-${line.key}-type`}>Line {n} type</label>
-          <select className="form-select" id={`${idPrefix}-line-${line.key}-type`} value={line.type} onChange={(event) => update(line.key, { type: event.target.value as AllocationType, accountId: "" })}>
+          <select className="form-select" id={`${idPrefix}-line-${line.key}-type`} value={line.type} onChange={(event) => update(line.key, { type: event.target.value as AllocationType, accountId: "", accountUnavailable: false })}>
             {lineTypes[kind].map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
           </select></div>
         <div><label className="form-label" htmlFor={`${idPrefix}-line-${line.key}-account`}>Line {n} account</label>
-          <select className="form-select" id={`${idPrefix}-line-${line.key}-account`} value={line.accountId} onChange={(event) => update(line.key, { accountId: event.target.value })} required>
-            <AccountOptions accounts={lineAccounts(kind, line.type, accounts, ownAccountId)} />
+          <select className="form-select" id={`${idPrefix}-line-${line.key}-account`} value={line.accountId} onChange={(event) => update(line.key, { accountId: event.target.value, accountUnavailable: false })} required>
+            <AccountOptions accounts={lineAccounts(kind, line.type, accounts, ownAccountId)} unavailable={line.accountUnavailable && !line.accountId} />
           </select></div>
         <div><label className="form-label" htmlFor={`${idPrefix}-line-${line.key}-amount`}>Line {n} amount</label>
           <input className="form-control money-input" id={`${idPrefix}-line-${line.key}-amount`} type="text" inputMode="decimal" value={line.amount}
@@ -91,6 +101,13 @@ function linesFrom(transaction: MoneyTransaction | undefined, fallback: Allocati
   return transaction.allocations.map((line) => newLine(line.allocationType, String(line.account.id), line.amount));
 }
 
+export function duplicateLinesFrom(transaction: MoneyTransaction, activeAccountIds: Set<number>): Line[] {
+  return transaction.allocations.map((line) => {
+    const active = activeAccountIds.has(line.account.id);
+    return newLine(line.allocationType, active ? String(line.account.id) : "", line.amount, !active);
+  });
+}
+
 function useFormState() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -105,14 +122,14 @@ function SubmitRow({ busy, label, editing, onCancel }: { busy: boolean; label: s
   </div>;
 }
 
-export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLines }: FormProps<PaymentBody> & { initialLines?: Line[] }) {
+export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLines, draft }: FormProps<PaymentBody> & { initialLines?: Line[]; draft?: TransactionFormDraft }) {
   const id = useId();
   const state = useFormState();
-  const [amount, setAmount] = useState(editing?.totalAmount ?? "");
-  const [date, setDate] = useState(calendarDate(editing?.transactionDate));
-  const [sourceAccountId, setSourceAccountId] = useState(editing?.sourceAccount ? String(editing.sourceAccount.id) : "");
-  const [lines, setLines] = useState<Line[]>(() => initialLines ?? linesFrom(editing, "EXPENSE"));
-  const [note, setNote] = useState(editing?.note ?? "");
+  const [amount, setAmount] = useState(draft?.totalAmount ?? editing?.totalAmount ?? "");
+  const [date, setDate] = useState(draft?.date ?? calendarDate(editing?.transactionDate));
+  const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? (editing?.sourceAccount ? String(editing.sourceAccount.id) : ""));
+  const [lines, setLines] = useState<Line[]>(() => initialLines ?? draft?.lines ?? linesFrom(editing, "EXPENSE"));
+  const [note, setNote] = useState(draft?.note ?? editing?.note ?? "");
   const sources = accounts.filter((account) => account.type === "CASH" || account.type === "LOAN_TAKEN");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
@@ -127,7 +144,7 @@ export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLine
     <div className="form-grid">
       <div><label className="form-label" htmlFor={`${id}-amount`}>Payment total amount</label><input className="form-control money-input" id={`${id}-amount`} type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required /></div>
       <div><label className="form-label" htmlFor={`${id}-date`}>Payment date</label><input className="form-control" id={`${id}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div>
-      <div><label className="form-label" htmlFor={`${id}-source`}>Source account</label><select className="form-select" id={`${id}-source`} value={sourceAccountId} onChange={(event) => setSourceAccountId(event.target.value)} required><AccountOptions accounts={sources} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-source`}>Source account</label><select className="form-select" id={`${id}-source`} value={sourceAccountId} onChange={(event) => setSourceAccountId(event.target.value)} required><AccountOptions accounts={sources} unavailable={draft?.sourceUnavailable && !sourceAccountId} /></select></div>
     </div>
     <AllocationEditor kind="payment" lines={lines} setLines={setLines} accounts={accounts} ownAccountId={sourceAccountId} total={amount} idPrefix={id} />
     <div><label className="form-label" htmlFor={`${id}-note`}>Note (optional)</label><input className="form-control" id={`${id}-note`} type="text" maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} /></div>
@@ -135,14 +152,14 @@ export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLine
   </form>;
 }
 
-export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLines }: FormProps<ReceiveBody> & { initialLines?: Line[] }) {
+export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLines, draft }: FormProps<ReceiveBody> & { initialLines?: Line[]; draft?: TransactionFormDraft }) {
   const id = useId();
   const state = useFormState();
-  const [amount, setAmount] = useState(editing?.totalAmount ?? "");
-  const [date, setDate] = useState(calendarDate(editing?.transactionDate));
-  const [receivingAccountId, setReceivingAccountId] = useState(editing?.receivingAccount ? String(editing.receivingAccount.id) : "");
-  const [lines, setLines] = useState<Line[]>(() => initialLines ?? linesFrom(editing, "INCOME"));
-  const [note, setNote] = useState(editing?.note ?? "");
+  const [amount, setAmount] = useState(draft?.totalAmount ?? editing?.totalAmount ?? "");
+  const [date, setDate] = useState(draft?.date ?? calendarDate(editing?.transactionDate));
+  const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? (editing?.receivingAccount ? String(editing.receivingAccount.id) : ""));
+  const [lines, setLines] = useState<Line[]>(() => initialLines ?? draft?.lines ?? linesFrom(editing, "INCOME"));
+  const [note, setNote] = useState(draft?.note ?? editing?.note ?? "");
   const receivers = accounts.filter((account) => account.type === "CASH");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
@@ -157,7 +174,7 @@ export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLine
     <div className="form-grid">
       <div><label className="form-label" htmlFor={`${id}-amount`}>Amount</label><input className="form-control money-input" id={`${id}-amount`} type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required /></div>
       <div><label className="form-label" htmlFor={`${id}-date`}>Date</label><input className="form-control" id={`${id}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div>
-      <div><label className="form-label" htmlFor={`${id}-receiving`}>Receiving account</label><select className="form-select" id={`${id}-receiving`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={receivers} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-receiving`}>Receiving account</label><select className="form-select" id={`${id}-receiving`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={receivers} unavailable={draft?.receivingUnavailable && !receivingAccountId} /></select></div>
     </div>
     <AllocationEditor kind="receive" lines={lines} setLines={setLines} accounts={accounts} ownAccountId={receivingAccountId} total={amount} idPrefix={id} />
     <div><label className="form-label" htmlFor={`${id}-note`}>Note (optional)</label><input className="form-control" id={`${id}-note`} type="text" maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} /></div>
@@ -165,11 +182,11 @@ export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLine
   </form>;
 }
 
-export function TransferForm({ accounts, onSubmit }: { accounts: Account[]; onSubmit: (body: TransferBody) => Promise<void> }) {
+export function TransferForm({ accounts, onSubmit, draft }: { accounts: Account[]; onSubmit: (body: TransferBody) => Promise<void>; draft?: TransactionFormDraft }) {
   const id = useId();
   const state = useFormState();
-  const [amount, setAmount] = useState(""); const [date, setDate] = useState(""); const [note, setNote] = useState("");
-  const [sourceAccountId, setSourceAccountId] = useState(""); const [receivingAccountId, setReceivingAccountId] = useState("");
+  const [amount, setAmount] = useState(draft?.totalAmount ?? ""); const [date, setDate] = useState(draft?.date ?? ""); const [note, setNote] = useState(draft?.note ?? "");
+  const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? ""); const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? "");
   const cash = accounts.filter((account) => account.type === "CASH");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
@@ -182,8 +199,8 @@ export function TransferForm({ accounts, onSubmit }: { accounts: Account[]; onSu
   return <form className="pm-form" onSubmit={(event) => void submit(event)}>
     <Notice error={state.error} message={state.message} />
     <div className="form-grid">
-      <div><label className="form-label" htmlFor={`${id}-from`}>From account</label><select className="form-select" id={`${id}-from`} value={sourceAccountId} onChange={(event) => { setSourceAccountId(event.target.value); if (event.target.value === receivingAccountId) setReceivingAccountId(""); }} required><AccountOptions accounts={cash} /></select></div>
-      <div><label className="form-label" htmlFor={`${id}-to`}>To account</label><select className="form-select" id={`${id}-to`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={cash.filter((account) => String(account.id) !== sourceAccountId)} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-from`}>From account</label><select className="form-select" id={`${id}-from`} value={sourceAccountId} onChange={(event) => { setSourceAccountId(event.target.value); if (event.target.value === receivingAccountId) setReceivingAccountId(""); }} required><AccountOptions accounts={cash} unavailable={draft?.sourceUnavailable && !sourceAccountId} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-to`}>To account</label><select className="form-select" id={`${id}-to`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={cash.filter((account) => String(account.id) !== sourceAccountId)} unavailable={draft?.receivingUnavailable && !receivingAccountId} /></select></div>
       <div><label className="form-label" htmlFor={`${id}-amount`}>Transfer amount</label><input className="form-control money-input" id={`${id}-amount`} type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required /></div>
       <div><label className="form-label" htmlFor={`${id}-date`}>Transfer date</label><input className="form-control" id={`${id}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div>
     </div>
@@ -192,11 +209,11 @@ export function TransferForm({ accounts, onSubmit }: { accounts: Account[]; onSu
   </form>;
 }
 
-export function RepayForm({ accounts, onSubmit, initialDestinationId = "" }: { accounts: Account[]; onSubmit: (body: RepaymentBody) => Promise<void>; initialDestinationId?: string }) {
+export function RepayForm({ accounts, onSubmit, initialDestinationId = "", draft }: { accounts: Account[]; onSubmit: (body: RepaymentBody) => Promise<void>; initialDestinationId?: string; draft?: TransactionFormDraft }) {
   const id = useId();
   const state = useFormState();
-  const [amount, setAmount] = useState(""); const [date, setDate] = useState(""); const [note, setNote] = useState("");
-  const [sourceAccountId, setSourceAccountId] = useState(""); const [receivingAccountId, setReceivingAccountId] = useState(initialDestinationId);
+  const [amount, setAmount] = useState(draft?.totalAmount ?? ""); const [date, setDate] = useState(draft?.date ?? ""); const [note, setNote] = useState(draft?.note ?? "");
+  const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? ""); const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? initialDestinationId);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
     try {
@@ -210,8 +227,8 @@ export function RepayForm({ accounts, onSubmit, initialDestinationId = "" }: { a
     <div className="form-grid">
       <div><label className="form-label" htmlFor={`${id}-amount`}>Repayment amount</label><input className="form-control money-input" id={`${id}-amount`} type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} required /></div>
       <div><label className="form-label" htmlFor={`${id}-date`}>Repayment date</label><input className="form-control" id={`${id}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></div>
-      <div><label className="form-label" htmlFor={`${id}-source`}>Source cash account</label><select className="form-select" id={`${id}-source`} value={sourceAccountId} onChange={(event) => setSourceAccountId(event.target.value)} required><AccountOptions accounts={accounts.filter((account) => account.type === "CASH")} /></select></div>
-      <div><label className="form-label" htmlFor={`${id}-destination`}>Loan-taken destination</label><select className="form-select" id={`${id}-destination`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={accounts.filter((account) => account.type === "LOAN_TAKEN")} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-source`}>Source cash account</label><select className="form-select" id={`${id}-source`} value={sourceAccountId} onChange={(event) => setSourceAccountId(event.target.value)} required><AccountOptions accounts={accounts.filter((account) => account.type === "CASH")} unavailable={draft?.sourceUnavailable && !sourceAccountId} /></select></div>
+      <div><label className="form-label" htmlFor={`${id}-destination`}>Loan-taken destination</label><select className="form-select" id={`${id}-destination`} value={receivingAccountId} onChange={(event) => setReceivingAccountId(event.target.value)} required><AccountOptions accounts={accounts.filter((account) => account.type === "LOAN_TAKEN")} unavailable={draft?.receivingUnavailable && !receivingAccountId} /></select></div>
     </div>
     <div><label className="form-label" htmlFor={`${id}-note`}>Note (optional)</label><input className="form-control" id={`${id}-note`} type="text" maxLength={200} value={note} onChange={(event) => setNote(event.target.value)} /></div>
     <SubmitRow busy={state.busy} label="Record repayment" editing={false} />

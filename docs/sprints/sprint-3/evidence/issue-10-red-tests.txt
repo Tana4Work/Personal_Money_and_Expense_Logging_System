@@ -1,0 +1,18 @@
+# Issue 10 / GitHub Issue #95: F-17 duplicate drafts — RED evidence
+# Branch: SP3-10-F17-duplicate-draft
+# Test commit: 8fa6af6 (test(#95): cover F-17 duplicate drafts (RED))
+# Date: 2026-12-03
+
+## Client RED run
+
+Command: npm.cmd --prefix client test -- tests/sprint3-ui.test.tsx
+
+Before the F-17 client implementation, the run had 3 failed and 2 passed tests. The existing F-15/F-16 tests passed. The F-17 failures showed that History had no transaction details or Duplicate action, and that a duplicate could not open the Record form or clear unavailable accounts.
+
+## API/database baseline
+
+Database: isolated local database `money_f01_local` on the Docker PostgreSQL service. The pending checked-in F-16 favourite migration was applied before running these API tests.
+
+Command: npm.cmd test -- tests/f17-duplicate.api.test.ts (from `server/`)
+
+Result before any server feature change: 3 tests passed. This matches the F-17 contract, which calls for no new endpoint or schema change; the existing detail and create routes enforce ownership and creation rules.

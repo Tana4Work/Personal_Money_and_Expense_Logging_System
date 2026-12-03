@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight, Pencil, SearchX, Star, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Eye, Pencil, SearchX, Star, Trash2 } from "lucide-react";
 import type { Account, MoneyTransaction, PaymentBody, ReceiveBody, SearchFilters, SearchPage } from "../api.js";
 import { calendarDate, formatMoney } from "../format.js";
 import { PaymentForm, ReceiveForm, usableAccounts } from "../components/forms.js";
@@ -29,7 +29,7 @@ function accountsOf(transaction: MoneyTransaction) {
   return [...new Set(names.filter(Boolean))].join(" → ");
 }
 
-export function History({ accounts, actions, onRecord }: { accounts: Account[]; actions: HistoryActions; onRecord: () => void }) {
+export function History({ accounts, actions, onRecord, onDuplicate }: { accounts: Account[]; actions: HistoryActions; onRecord: () => void; onDuplicate: (transactionId: number) => Promise<void> }) {
   const id = useId();
   const [draft, setDraft] = useState<SearchFilters>(emptyFilters);
   const [applied, setApplied] = useState<SearchFilters>(emptyFilters);
@@ -42,6 +42,8 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<HistoryTab>("All");
   const [starring, setStarring] = useState<number | null>(null);
+  const [details, setDetails] = useState<MoneyTransaction | null>(null);
+  const [duplicating, setDuplicating] = useState<number | null>(null);
 
   const load = useCallback(async (filters: SearchFilters, pageNumber: number, view: HistoryTab = "All") => {
     setLoading(true); setError("");
@@ -69,6 +71,13 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
       else setResult((current) => current && { ...current, items: current.items.map((item) => item.id === transaction.id ? { ...item, isFavorite: favorite } : item) });
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to update favorites."); }
     finally { setStarring(null); }
+  }
+
+  async function duplicate(transaction: MoneyTransaction) {
+    setDuplicating(transaction.id); setError(""); setMessage(""); setDetails(null);
+    try { await onDuplicate(transaction.id); }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load the transaction to duplicate."); }
+    finally { setDuplicating(null); }
   }
 
   function apply(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setMessage(""); setApplied({ ...draft }); setPage(1); }
@@ -140,6 +149,8 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
                 <td className="text-secondary">{transaction.note ?? ""}</td>
                 <td className="text-end"><Money value={transaction.totalAmount} tone={transaction.formType === "RECEIVE_MONEY" ? "positive" : "plain"} /></td>
                 <td className="text-end text-nowrap">
+                  <button type="button" className="btn btn-icon" aria-label={`Details for ${describe(transaction)}`} onClick={() => setDetails(transaction)}><Eye aria-hidden="true" size={16} /></button>
+                  <button type="button" className="btn btn-icon" aria-label={`Duplicate ${describe(transaction)}`} disabled={duplicating === transaction.id} onClick={() => void duplicate(transaction)}><Copy aria-hidden="true" size={16} /></button>
                   <button type="button" className={`btn btn-icon btn-star${transaction.isFavorite ? " is-favorite" : ""}`} aria-pressed={Boolean(transaction.isFavorite)} disabled={starring === transaction.id}
                     aria-label={transaction.isFavorite ? `Remove ${describe(transaction)} from favorites` : `Add ${describe(transaction)} to favorites`} onClick={() => void toggleFavorite(transaction)}>
                     <Star aria-hidden="true" size={16} fill={transaction.isFavorite ? "currentColor" : "none"} />
@@ -161,6 +172,20 @@ export function History({ accounts, actions, onRecord }: { accounts: Account[]; 
       {editing.formType === "PAYMENT_OR_CHARGE"
         ? <PaymentForm accounts={editAccounts(editing)} editing={editing} onSubmit={(body) => saveEdit(editing, body)} onCancel={() => setEditing(null)} />
         : <ReceiveForm accounts={editAccounts(editing)} editing={editing} onSubmit={(body) => saveEdit(editing, body)} onCancel={() => setEditing(null)} />}
+    </Dialog>}
+    {details && <Dialog title="Transaction details" onClose={() => setDetails(null)}>
+      <dl className="mb-3">
+        <dt>Date</dt><dd>{calendarDate(details.transactionDate)}</dd>
+        <dt>Type</dt><dd>{details.formType === "RECEIVE_MONEY" ? "Received money" : "Payment or charge"}</dd>
+        <dt>Amount</dt><dd><Money value={details.totalAmount} /></dd>
+        <dt>Accounts</dt><dd>{accountsOf(details) || "—"}</dd>
+        <dt>Allocations</dt><dd><ul className="mb-0">{details.allocations.map((line) => <li key={line.id}>{lineTypeLabel[line.allocationType]} · {line.account.name} · <Money value={line.amount} /></li>)}</ul></dd>
+        <dt>Note</dt><dd>{details.note || "—"}</dd>
+      </dl>
+      <div className="d-flex justify-content-end gap-2">
+        <button type="button" className="btn btn-ghost" onClick={() => setDetails(null)}>Close</button>
+        <button type="button" className="btn btn-primary" disabled={duplicating === details.id} onClick={() => void duplicate(details)}>Duplicate {describe(details)}</button>
+      </div>
     </Dialog>}
     {deleting && <ConfirmDialog title="Delete transaction?" text="Delete this transaction? Balances will be recalculated." confirmLabel="Delete transaction" busy={busy}
       onCancel={() => setDeleting(null)} onConfirm={() => void confirmDelete(deleting)} />}

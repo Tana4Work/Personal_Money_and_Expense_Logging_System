@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeftRight, HandCoins, History as HistoryIcon, LayoutDashboard, LogOut, PenLine, PieChart, Wallet } from "lucide-react";
 import {
-  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser, getFavorites, markFavorite, unmarkFavorite,
+  archiveAccount, createAccount, deleteAccount, deleteTransaction, getAccountBalances, getAccounts, getAdminUsers, getCategorySummary, getCurrentUser, getFavorites, getTransaction, markFavorite, unmarkFavorite,
   getFinancialSummary, getTransactions, login, logout, recordOpeningBalance, recordPayment, recordReceivedMoney, recordRepayment,
   recordTransfer, renameAccount, restoreAccount, searchTransactions, setUserEnabled, updateTransaction,
   type Account, type AccountBalances, type AdminUser, type FinancialSummary, type MoneyTransaction, type SafeUser,
@@ -38,6 +38,7 @@ export default function App() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [screen, setScreen] = useState<ScreenName>("Overview");
   const [loanIntent, setLoanIntent] = useState<LoanIntent | null>(null);
+  const [duplicateTransaction, setDuplicateTransaction] = useState<MoneyTransaction | null>(null);
   const [showArchived, setShowArchivedState] = useState(false);
   const showArchivedRef = useRef(false);
 
@@ -95,7 +96,7 @@ export default function App() {
     finally {
       sessionStorage.removeItem(SESSION_TOKEN_KEY); setToken(null); setUser(null); setAccounts([]); setBalances({ accounts: [] });
       setSummary({ income: "0", expenses: "0" }); setTransactions([]); setUsers([]); setScreen("Overview"); setLoanIntent(null);
-      showArchivedRef.current = false; setShowArchivedState(false); setBusy(false);
+      showArchivedRef.current = false; setShowArchivedState(false); setDuplicateTransaction(null); setBusy(false);
     }
   }
 
@@ -133,7 +134,13 @@ export default function App() {
   // F-15: the Reports screen loads its own data when opened (D-13), so the sign-in request order is unchanged.
   const loadCategories = useCallback((from: string, to: string) => getCategorySummary(token!, from, to), [token]);
 
-  function navigate(next: ScreenName) { setLoanIntent(null); setScreen(next); }
+  async function beginDuplicate(transactionId: number) {
+    if (!token) return;
+    const original = await getTransaction(token, transactionId);
+    setError(""); setLoanIntent(null); setDuplicateTransaction(original); setScreen("Record");
+  }
+
+  function navigate(next: ScreenName) { setLoanIntent(null); setDuplicateTransaction(null); setScreen(next); }
 
   if (restoringSession) return <main className="container py-4"><p role="status">Restoring your session…</p></main>;
   if (!user || !token) return <SignIn busy={busy} error={error} onSubmit={signIn} themeToggle={<ThemeToggle theme={theme} onToggle={toggleTheme} className="login-theme-toggle" />} />;
@@ -158,10 +165,12 @@ export default function App() {
       {user.role === "ADMINISTRATOR" ? <Admin users={users} onChange={changeEnabled} />
         : screen === "Overview" ? <Overview user={user} accounts={accounts} balances={balances} summary={summary} transactions={transactions} onNavigate={navigate} />
         : screen === "Accounts" ? <Accounts accounts={accounts} balances={balances} showArchived={showArchived} actions={accountActions} />
-        : screen === "Record" ? <RecordScreen key={loanIntent ? `${loanIntent.tab}-${loanIntent.accountId}` : "record"} accounts={accounts} actions={recordActions} intent={loanIntent} />
+        : screen === "Record" ? <RecordScreen key={duplicateTransaction ? `duplicate-${duplicateTransaction.id}` : loanIntent ? `${loanIntent.tab}-${loanIntent.accountId}` : "record"}
+          accounts={accounts} actions={recordActions} intent={loanIntent} duplicate={duplicateTransaction}
+          onDuplicateCancel={() => setDuplicateTransaction(null)} onDuplicateComplete={() => setDuplicateTransaction(null)} />
         : screen === "Loans" ? <Loans accounts={accounts} balances={balances} onAddAccount={() => navigate("Accounts")} onRecord={(intent) => { setLoanIntent(intent); setScreen("Record"); }} />
         : screen === "Reports" ? <Reports loadCategories={loadCategories} />
-        : <History accounts={accounts} actions={historyActions} onRecord={() => navigate("Record")} />}
+        : <History accounts={accounts} actions={historyActions} onRecord={() => navigate("Record")} onDuplicate={beginDuplicate} />}
     </main>
   </div>;
 }
