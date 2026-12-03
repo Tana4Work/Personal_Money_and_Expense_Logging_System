@@ -312,6 +312,36 @@ describe("Sprint 3 UI", () => {
     expect(calls.filter((call) => call.method === "GET" && /^\/api\/transactions\/\d+$/.test(call.url.pathname))).toHaveLength(3);
   });
 
+  it("TEST-108 duplicates a receive transaction into its matching form with the receiving account, line, and note", async () => {
+    const ref = (id: number, name: string, type: string, subtype: string) => ({ id, name, type, subtype });
+    const received = {
+      id: 71, formType: "RECEIVE_MONEY", totalAmount: "300", transactionDate: "2026-11-23T00:00:00.000Z",
+      createdAt: "2026-11-23T01:00:00.000Z", note: "Monthly salary", sourceAccount: null,
+      receivingAccount: ref(1, "Bank", "CASH", "BANK"),
+      allocations: [{ id: 711, allocationType: "INCOME", amount: "300", account: ref(8, "Salary", "INCOME", "OTHER") }],
+    };
+    const calls = mockApi([
+      { method: "GET", path: "/api/transactions/search", reply: () => ({ body: { items: [received], page: 1, pageSize: 20, total: 1 } }) },
+      { method: "GET", path: "/api/transactions/71", reply: () => ({ body: received }) },
+      { method: "POST", path: "/api/transactions/receive", reply: (body) => ({ status: 201, body: { ...received, id: 72, totalAmount: body.totalAmount } }) },
+    ]);
+    const actor = await startSignedIn();
+    await go(actor, "History");
+    await actor.click(await screen.findByRole("button", { name: "Duplicate 2026-11-23 300.00" }));
+    expect(await screen.findByRole("tab", { name: "Receive" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Amount")).toHaveValue("300");
+    expect(screen.getByLabelText("Receiving account")).toHaveValue("1");
+    expect(screen.getByLabelText("Line 1 account")).toHaveValue("8");
+    expect(screen.getByLabelText("Line 1 amount")).toHaveValue("300");
+    expect(screen.getByLabelText("Note (optional)")).toHaveValue("Monthly salary");
+    await actor.click(screen.getByRole("button", { name: "Record received money" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST" && call.url.pathname === "/api/transactions/receive")).toHaveLength(1));
+    expect(calls.find((call) => call.method === "POST")?.body).toMatchObject({
+      totalAmount: "300", date: expect.any(String), receivingAccountId: 1, note: "Monthly salary",
+      allocations: [{ accountId: 8, allocationType: "INCOME", amount: "300" }],
+    });
+  });
+
   it("TEST-110 clears an archived account from the duplicate draft and shows the required hint (AC-107-UI)", async () => {
     const ref = (id: number, name: string, type: string, subtype: string) => ({ id, name, type, subtype });
     const original = {
