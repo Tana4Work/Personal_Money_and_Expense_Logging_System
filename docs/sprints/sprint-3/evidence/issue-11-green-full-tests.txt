@@ -1,0 +1,19 @@
+F-18 GREEN verification
+Date: 2026-12-03
+
+Server
+  Command: cd server; npm.cmd test
+  Result: 21 test files passed; 111 tests passed.
+  Includes F-18 TEST-114 to TEST-119 and the existing F-15 category summary tests.
+  Build: npm.cmd run build — passed (TypeScript compiler).
+
+Client
+  Command: cd client; npm.cmd test
+  Result: 4 test files passed; 27 tests passed.
+  Includes F-18 TEST-120 and existing F-15 TEST-100 plus earlier UI suites.
+  Build: npm.cmd run build — passed (TypeScript and Vite production build).
+
+The monthly report defaults to the last six months including the current local
+month. The client test verifies this request range, report totals and category
+breakdown, a negative net formatted with U+2212, the zero-activity state, and a
+server validation alert.
