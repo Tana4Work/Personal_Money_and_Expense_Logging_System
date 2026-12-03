@@ -1,7 +1,8 @@
 ﻿# Issue #97 evidence — NFR-06 at 320 px and NFR-08 accessibility
 
-**Date:** 2026-12-03 (Asia/Bangkok)  
-**Branch:** `SP3-12-hardening`  
+**Date:** 2026-12-03 (Asia/Bangkok)
+
+**Branch:** `SP3-12-hardening`
 **Source requirements:** `docs/final-delivery.md` §12; `UI-specs.md` responsive layout and Accessibility sections.
 
 ## Method and limits
