@@ -1147,31 +1147,18 @@ app.get("/api/summaries/balances", asyncRoute(async (req, res) => {
   res.status(200).json({ accounts: balances });
 }));
 
-// F-15 category spending summaries (docs/sprints/sprint-3/F-15-category-summaries.md). Both dates are required (D-14),
-// so the result never depends on the server clock. Only INCOME and EXPENSE lines count (BR-03).
-app.get("/api/summaries/categories", asyncRoute(async (req, res) => {
-  const user = await requireUser(req, res);
-  if (!user) return;
-  const readDate = (name: "from" | "to") => {
-    const value = req.query[name];
-    return typeof value === "string" ? { text: value, date: parseCalendarDate(value) } : null;
-  };
-  const from = readDate("from");
-  if (!from?.date) { res.status(400).json({ error: "Invalid summary parameter: from." }); return; }
-  const to = readDate("to");
-  if (!to?.date) { res.status(400).json({ error: "Invalid summary parameter: to." }); return; }
-  if (from.date > to.date) { res.status(400).json({ error: "The start date must not be after the end date." }); return; }
-
+// F-15 and F-18 share this owner-filtered category aggregation (BR-03).
+async function getCategorySummaryData(ownerUserId: number, fromDate: Date, toExclusive: Date) {
   const prisma = getPrisma();
   const categoryTypes = [AccountType.INCOME, AccountType.EXPENSE];
   const [categoryAccounts, lineSums] = await Promise.all([
-    prisma.account.findMany({ where: { ownerUserId: user.id, type: { in: categoryTypes } }, select: { id: true, name: true, type: true, archivedAt: true } }),
+    prisma.account.findMany({ where: { ownerUserId, type: { in: categoryTypes } }, select: { id: true, name: true, type: true, archivedAt: true } }),
     prisma.allocationLine.groupBy({
       by: ["accountId", "allocationType"],
       where: {
         allocationType: { in: [AllocationType.INCOME, AllocationType.EXPENSE] },
         // Inclusive calendar range: up to the start of the day after `to` (same rule as F-14).
-        transaction: { ownerUserId: user.id, transactionDate: { gte: from.date, lt: new Date(to.date.getTime() + 24 * 60 * 60 * 1000) } },
+        transaction: { ownerUserId, transactionDate: { gte: fromDate, lt: toExclusive } },
       },
       _sum: { amount: true },
     }),
@@ -1194,14 +1181,90 @@ app.get("/api/summaries/categories", asyncRoute(async (req, res) => {
     .filter(({ account }) => account.type === type)
     .reduce((sum, { total }) => sum.add(total), new Prisma.Decimal(0));
 
-  res.status(200).json({
-    from: from.text,
-    to: to.text,
+  return {
     income: sumOf(AccountType.INCOME).toString(),
     expenses: sumOf(AccountType.EXPENSE).toString(),
     categories: categories.map(({ account, total }) => ({
       accountId: account.id, name: account.name, type: account.type, archived: account.archivedAt !== null, total: total.toString(),
     })),
+  };
+}
+
+function parseReportMonth(raw: unknown) {
+  if (typeof raw !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(raw) || Number(raw.slice(0, 4)) < 1) return null;
+  const date = new Date(`${raw}-01T00:00:00.000Z`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 7) !== raw) return null;
+  return { text: raw, year: Number(raw.slice(0, 4)), month: Number(raw.slice(5, 7)), date };
+}
+
+// F-15 category spending summaries (docs/sprints/sprint-3/F-15-category-summaries.md). Both dates are required (D-14),
+// so the result never depends on the server clock. Only INCOME and EXPENSE lines count (BR-03).
+app.get("/api/summaries/categories", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const readDate = (name: "from" | "to") => {
+    const value = req.query[name];
+    return typeof value === "string" ? { text: value, date: parseCalendarDate(value) } : null;
+  };
+  const from = readDate("from");
+  if (!from?.date) { res.status(400).json({ error: "Invalid summary parameter: from." }); return; }
+  const to = readDate("to");
+  if (!to?.date) { res.status(400).json({ error: "Invalid summary parameter: to." }); return; }
+  if (from.date > to.date) { res.status(400).json({ error: "The start date must not be after the end date." }); return; }
+
+  const summary = await getCategorySummaryData(user.id, from.date, new Date(to.date.getTime() + 24 * 60 * 60 * 1000));
+  res.status(200).json({ from: from.text, to: to.text, ...summary });
+}));
+
+// F-18 monthly report (docs/sprints/sprint-3/F-18-reports.md).
+app.get("/api/summaries/report", asyncRoute(async (req, res) => {
+  const user = await requireUser(req, res);
+  if (!user) return;
+  const from = parseReportMonth(req.query.from);
+  if (!from) { res.status(400).json({ error: "Invalid report parameter: from." }); return; }
+  const to = parseReportMonth(req.query.to);
+  if (!to) { res.status(400).json({ error: "Invalid report parameter: to." }); return; }
+  if (from.year * 12 + from.month > to.year * 12 + to.month) {
+    res.status(400).json({ error: "The start month must not be after the end month." }); return;
+  }
+  const monthCount = (to.year - from.year) * 12 + to.month - from.month + 1;
+  if (monthCount > 24) { res.status(400).json({ error: "A report can cover at most 24 months." }); return; }
+
+  const endExclusive = new Date(to.date);
+  endExclusive.setUTCMonth(endExclusive.getUTCMonth() + 1);
+  const prisma = getPrisma();
+  const [categorySummary, lines] = await Promise.all([
+    getCategorySummaryData(user.id, from.date, endExclusive),
+    prisma.allocationLine.findMany({
+      where: {
+        allocationType: { in: [AllocationType.INCOME, AllocationType.EXPENSE] },
+        transaction: { ownerUserId: user.id, transactionDate: { gte: from.date, lt: endExclusive } },
+      },
+      select: { allocationType: true, amount: true, transaction: { select: { transactionDate: true } } },
+    }),
+  ]);
+  const monthly = new Map<string, { income: Prisma.Decimal; expenses: Prisma.Decimal }>();
+  for (let offset = 0; offset < monthCount; offset += 1) {
+    const index = from.year * 12 + from.month - 1 + offset;
+    const month = `${String(Math.floor(index / 12)).padStart(4, "0")}-${String(index % 12 + 1).padStart(2, "0")}`;
+    monthly.set(month, { income: new Prisma.Decimal(0), expenses: new Prisma.Decimal(0) });
+  }
+  for (const line of lines) {
+    const bucket = monthly.get(line.transaction.transactionDate.toISOString().slice(0, 7));
+    if (!bucket) continue;
+    if (line.allocationType === AllocationType.INCOME) bucket.income = bucket.income.add(line.amount);
+    else if (line.allocationType === AllocationType.EXPENSE) bucket.expenses = bucket.expenses.add(line.amount);
+  }
+  const months = [...monthly].map(([month, values]) => ({
+    month, income: values.income.toString(), expenses: values.expenses.toString(), net: values.income.sub(values.expenses).toString(),
+  }));
+  const totals = months.reduce((sum, month) => ({
+    income: sum.income.add(month.income), expenses: sum.expenses.add(month.expenses),
+  }), { income: new Prisma.Decimal(0), expenses: new Prisma.Decimal(0) });
+  res.status(200).json({
+    from: from.text, to: to.text, months,
+    totals: { income: totals.income.toString(), expenses: totals.expenses.toString(), net: totals.income.sub(totals.expenses).toString() },
+    categories: categorySummary.categories,
   });
 }));
 

@@ -303,7 +303,7 @@ After a success, show a toast, reset the form, and refresh balances.
 - **Spending by category** card: Category, Amount (money cell) and Share (one decimal, e.g. "60.0%"), a "Total spending" row; zero categories last with "—" for share.
 - **Income by category** card: Category and Amount, with a "Total income" row.
 - Empty state: "No income or spending in this period." Server 400 messages appear as an alert and clear the figures.
-- F-18 adds a **Monthly report** card above these: month range, a Month / Income / Expenses / Net table with a Total row, negative net in `negative` with the true minus sign.
+- F-18 adds a **Monthly report** card above these: month range, a Month / Income / Expenses / Net table with a Total row, negative net in `negative` with the true minus sign, and a category breakdown for the selected month range (including archived-category labels).
 - F-16 adds a star toggle and an **All / Favorites** tab pair to History; F-17 adds a **Duplicate** action that opens Record with an `info` banner. See the Sprint 3 contracts for labels and states.
 
 ### Administrator (F-01)

@@ -21,6 +21,12 @@ export type FinancialSummary = { income: string; expenses: string; loansGivenOut
 export type AccountBalances = { accounts: Array<{ accountId: number; balance: string }> };
 export type CategoryTotal = { accountId: number; name: string; type: "INCOME" | "EXPENSE"; archived: boolean; total: string };
 export type CategorySummary = { from: string; to: string; income: string; expenses: string; categories: CategoryTotal[] };
+export type MonthlyReport = {
+  from: string; to: string;
+  months: Array<{ month: string; income: string; expenses: string; net: string }>;
+  totals: { income: string; expenses: string; net: string };
+  categories: CategoryTotal[];
+};
 export type AllocationInput = { accountId: number; allocationType: AllocationType; amount: string };
 export type PaymentBody = { totalAmount: string; date: string; sourceAccountId: number; allocations: AllocationInput[]; note?: string };
 export type ReceiveBody = { totalAmount: string; date: string; receivingAccountId: number; allocations: AllocationInput[]; note?: string };
@@ -114,6 +120,9 @@ export function getFinancialSummary(token: string) { return request<FinancialSum
 export function getAccountBalances(token: string) { return request<AccountBalances>("/api/summaries/balances", token); }
 export function getCategorySummary(token: string, from: string, to: string) {
   return request<CategorySummary>(`/api/summaries/categories?${new URLSearchParams({ from, to }).toString()}`, token);
+}
+export function getMonthlyReport(token: string, from: string, to: string) {
+  return request<MonthlyReport>(`/api/summaries/report?${new URLSearchParams({ from, to }).toString()}`, token);
 }
 export function getAdminUsers(token: string) { return request<AdminUser[]>("/api/admin/users", token); }
 export function setUserEnabled(token: string, userId: number, enabled: boolean) {

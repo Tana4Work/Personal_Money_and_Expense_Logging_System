@@ -108,6 +108,8 @@ h2, .h5 { font-weight: 600; }
 .money { font-family: var(--pm-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
 .money-positive { color: var(--pm-positive); }
 .money-negative { color: var(--pm-negative); }
+.monthly-report-bar { height: 0.25rem; max-width: 10rem; margin-top: 0.35rem; overflow: hidden; border-radius: 999px; background: var(--pm-border); }
+.monthly-report-bar span { display: block; height: 100%; background: var(--pm-accent); }
 .money-warning { color: var(--pm-warning); }
 .money-plain { color: var(--pm-text); }
 .money-input { font-family: var(--pm-mono); text-align: right; }

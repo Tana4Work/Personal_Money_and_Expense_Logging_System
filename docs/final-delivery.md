@@ -139,8 +139,8 @@ A user sees income, expenses and net per month over a chosen period, with a brea
 ### Behaviour
 - **Requirements:** FR-21, FR-15, BR-03, BR-04, BR-05.
 - **API:** `GET /api/summaries/report?from=YYYY-MM&to=YYYY-MM`
-  - Returns `months: [{ month: "2026-11", income, expense, net }]` for every month in the range (months with no activity show 0.00), `totals: { income, expense, net }`, and `categories: [{ accountId, name, type, total }]` for the whole range.
-  - Default: the last 6 months including the current one. Maximum range 24 months.
+  - Returns `months: [{ month: "2026-11", income, expenses, net }]` for every month in the range (months with no activity show 0), `totals: { income, expenses, net }`, and `categories: [{ accountId, name, type, archived, total }]` for the whole range.
+  - Default: the last 6 months including the current one. Maximum range 24 months including both endpoints.
   - Same exclusions as F-15 (BR-03). Same 400/401/403 rules; exact messages fixed in the contract.
 - **UI:** new "Reports" screen in the main navigation: month range picker, a table of months (income, expenses, net with the minus sign for negative), totals row, category breakdown, empty state.
 - **Data:** no schema change.

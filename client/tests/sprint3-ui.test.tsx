@@ -31,6 +31,7 @@ function mockApi(routes: Route[]) {
     { method: "GET", path: "/api/accounts", reply: () => ({ body: baseAccounts() }) },
     { method: "GET", path: "/api/summaries/balances", reply: () => ({ body: { accounts: baseAccounts().map((a) => ({ accountId: a.id, balance: "0" })) } }) },
     { method: "GET", path: "/api/summaries", reply: () => ({ body: { income: "0", expenses: "0", loansGivenOutstanding: "0", loansTakenOutstanding: "0" } }) },
+    { method: "GET", path: "/api/summaries/report", reply: (_body, url) => ({ body: { from: url.searchParams.get("from"), to: url.searchParams.get("to"), months: [], totals: { income: "0", expenses: "0", net: "0" }, categories: [] } }) },
     { method: "GET", path: "/api/transactions", reply: () => ({ body: [] }) },
   ];
   const fetchMock = vi.fn((input: RequestInfo | URL, init: RequestInit = {}) => {
@@ -125,21 +126,66 @@ describe("Sprint 3 UI", () => {
 
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-30" } });
-    await actor.click(screen.getByRole("button", { name: "Apply" }));
+    await actor.click(within(screen.getByRole("form", { name: "Report period" })).getByRole("button", { name: "Apply" }));
     await waitFor(() => expect(categoryCalls()).toHaveLength(2));
     expect(Object.fromEntries(categoryCalls()[1].url.searchParams)).toEqual({ from: "2026-11-01", to: "2026-11-30" });
 
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-30" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-01" } });
-    await actor.click(screen.getByRole("button", { name: "Apply" }));
+    await actor.click(within(screen.getByRole("form", { name: "Report period" })).getByRole("button", { name: "Apply" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The start date must not be after the end date.");
     expect(screen.queryByRole("region", { name: "Spending by category" })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-01" } });
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-10-31" } });
-    await actor.click(screen.getByRole("button", { name: "Apply" }));
+    await actor.click(within(screen.getByRole("form", { name: "Report period" })).getByRole("button", { name: "Apply" }));
     expect(await screen.findByText("No income or spending in this period.")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("TEST-120 shows monthly totals, negative net, empty state and report errors (AC-117-UI)", async () => {
+    const responses: Array<{ status?: number; body: Json }> = [
+      { body: { from: "2026-09", to: "2026-11", months: [
+        { month: "2026-09", income: "0", expenses: "0", net: "0" },
+        { month: "2026-10", income: "200", expenses: "500", net: "-300" },
+        { month: "2026-11", income: "1000", expenses: "250", net: "750" },
+      ], totals: { income: "1200", expenses: "750", net: "450" }, categories: [
+        { accountId: 8, name: "Salary", type: "INCOME", archived: false, total: "1200" },
+      ] } },
+      { body: { from: "2026-10", to: "2026-10", months: [{ month: "2026-10", income: "0", expenses: "0", net: "0" }], totals: { income: "0", expenses: "0", net: "0" }, categories: [] } },
+      { status: 400, body: { error: "A report can cover at most 24 months." } },
+    ];
+    const calls = mockApi([
+      { method: "GET", path: "/api/summaries/categories", reply: () => ({ body: emptyReply }) },
+      { method: "GET", path: "/api/summaries/report", reply: () => responses.shift()! },
+    ]);
+    const actor = await startSignedIn();
+    await go(actor, "Reports");
+    const monthly = within(await screen.findByRole("region", { name: "Monthly report" }));
+    const today = new Date();
+    const firstMonth = new Date(today.getFullYear(), today.getMonth() - 5, 1);
+    const expectedFrom = `${firstMonth.getFullYear()}-${pad(firstMonth.getMonth() + 1)}`;
+    const expectedTo = `${today.getFullYear()}-${pad(today.getMonth() + 1)}`;
+    expect(screen.getByLabelText("From month")).toHaveValue(expectedFrom);
+    expect(screen.getByLabelText("To month")).toHaveValue(expectedTo);
+    const initialReportCall = calls.find((call) => call.url.pathname === "/api/summaries/report")!;
+    expect(Object.fromEntries(initialReportCall.url.searchParams)).toEqual({ from: expectedFrom, to: expectedTo });
+    expect(monthly.getByRole("row", { name: /2026-09/ })).toBeInTheDocument();
+    expect(within(monthly.getByRole("row", { name: /2026-10/ })).getByText("−300.00")).toBeInTheDocument();
+    expect(within(monthly.getByRole("row", { name: /Total/ })).getByText("450.00")).toBeInTheDocument();
+    expect(monthly.getAllByRole("table")).toHaveLength(2);
+    expect(within(monthly.getByRole("row", { name: /Salary/ })).getByText("1,200.00")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("From month"), { target: { value: "2026-10" } });
+    fireEvent.change(screen.getByLabelText("To month"), { target: { value: "2026-10" } });
+    await actor.click(monthly.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByText("No income or spending in these months.")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("From month"), { target: { value: "2025-01" } });
+    fireEvent.change(screen.getByLabelText("To month"), { target: { value: "2027-01" } });
+    await actor.click(monthly.getByRole("button", { name: "Apply" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("A report can cover at most 24 months.");
+    expect(calls.filter((call) => call.url.pathname === "/api/summaries/report")).toHaveLength(3);
   });
 
   it("TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI)", async () => {
