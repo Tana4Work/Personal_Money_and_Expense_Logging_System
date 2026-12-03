@@ -3,8 +3,8 @@
 Run (repo root):  python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'
 CI runs it too (.github/workflows/ci-docker.yml).
 
-Covers: public checks pass + login skipped without credentials; a DB that is not
-ready fails even if HTTP answers; the session is logged out even if a check fails.
+Covers: public and authenticated checks pass; missing credentials fail; a DB that
+is not ready fails even if HTTP answers; the session is logged out on failure.
 CHANGE ME: if you change the endpoints in smoke_test.py, update `response()` below.
 """
 import importlib.util
@@ -25,14 +25,27 @@ class SmokeTests(unittest.TestCase):
             '/': b'<html></html>',
             '/api/auth/login': b'{"token":"test-session"}',
             '/api/auth/me': b'{"id":1}',
+            '/api/summaries': b'{"income":"0","expenses":"0","loansGivenOutstanding":"0","loansTakenOutstanding":"0"}',
             '/api/auth/logout': b'{}',
         }[path]
 
-    @patch.dict('os.environ', {}, clear=True)
-    def test_public_checks_pass_and_skip_optional_login(self):
-        with patch.object(smoke, 'request', side_effect=self.response) as req:
+    @patch.dict('os.environ', {'SMOKE_EMAIL': 'smoke.user@money.local', 'SMOKE_PASSWORD': 'test-only'}, clear=True)
+    def test_public_and_authenticated_checks_pass_and_report_login(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        output = StringIO()
+        with patch.object(smoke, 'request', side_effect=self.response) as req, redirect_stdout(output):
             smoke.check('https://demo.test')
-            self.assertEqual(req.call_count, 3)
+            self.assertEqual(req.call_count, 7)
+        self.assertIn("'/api/summaries'", str(req.call_args_list))
+        self.assertIn('PASS login', output.getvalue())
+        self.assertIn('PASS /api/summaries', output.getvalue())
+
+    @patch.dict('os.environ', {}, clear=True)
+    def test_missing_login_credentials_fail_instead_of_skipping(self):
+        with patch.object(smoke, 'request', side_effect=self.response):
+            with self.assertRaisesRegex(RuntimeError, 'SMOKE_EMAIL and SMOKE_PASSWORD are required'):
+                smoke.check('https://demo.test')
 
     @patch.dict('os.environ', {}, clear=True)
     def test_db_not_ready_fails_even_when_http_responds(self):
