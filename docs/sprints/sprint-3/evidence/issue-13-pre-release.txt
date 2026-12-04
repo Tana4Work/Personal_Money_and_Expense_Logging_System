@@ -1,0 +1,25 @@
+Issue 13 pre-release verification
+Date: 2026-12-04 (Asia/Bangkok)
+Staging commit: f59cb79c3a0fe14dae9d73114c2f13a7e4b4540e
+
+Staging CI
+- Workflow: CI & Docker Build
+- Run ID: 47281920088
+- Result: PASS
+- Run: https://github.com/Tana4Work/Personal_Money_and_Expense_Logging_System/actions/runs/47281920088
+
+Local verification on the staging commit
+- `npm test` in `server`: PASS, 22 test files, 112 tests.
+- `npm test` in `client`: PASS, 4 test files, 27 tests.
+- `npm run build` in `server`: PASS (`tsc`).
+- `npm run build` in `client`: PASS (`tsc` and Vite production build).
+
+Migration review
+- `server/prisma/migrations/20261129010000_sprint3_transaction_favorite/migration.sql`
+  adds nullable `Transaction.favoritedAt` and an index. The Sprint 3 migration is additive.
+
+Issue PRs merged into `sprint3-staging`
+- #102 (Issue 08), #103 (Issue 09), #106 (Issue 10), #107 (Issue 11), #108 (Issue 12).
+
+Deployment and post-deployment checks are pending the approved release PR, merge, tag,
+and deployment. No post-deployment result is claimed in this record.
