@@ -1,0 +1,29 @@
+# Issue 10 / GitHub Issue #95: F-17 duplicate drafts — GREEN evidence
+# Branch: SP3-10-F17-duplicate-draft
+# RED test commit: 8fa6af6
+# RED evidence commit: 9080527
+# GREEN implementation commit: ff0d5f1
+# Date: 2026-12-03
+
+## Verification
+
+Client command: npm.cmd test (from `client/`)
+Result: 4 test files passed, 26 tests passed, 0 failed.
+
+Server command: npm.cmd test (from `server/`)
+Result: 20 test files passed, 106 tests passed, 0 failed.
+
+Client build: npm.cmd run build (from `client/`) — passed (TypeScript and Vite production build).
+Server build: npm.cmd run build (from `server/`) — passed (TypeScript).
+Whitespace check: git diff --check — passed before commit.
+
+## F-17 coverage
+
+- History rows, transaction details, and Favorites expose Duplicate.
+- The client fetches the owner's transaction detail and opens the matching editable form with today's date.
+- Cancel sends no create request; Save creates one new transaction request.
+- Archived/missing accounts are cleared and prompt for a replacement.
+- Record forms submit through the existing payment, receive, transfer and repayment actions. Client tests cover payment and receive saves, transfer/repayment tab mapping, and mixed transfers preserving every allocation through the payment route.
+- API/database tests verify a new ID, unchanged original, one balance change, BR-12 rejection without writes, and owner checks.
+
+No F-17 server endpoint or schema change was needed.

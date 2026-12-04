@@ -1,6 +1,6 @@
 # F-18 Income and Expense Reports
 
-**Contract version:** 1.0 (Sprint 3, Issue 08). Implementation: Issue 11, branch `SP3-11-F18-reports`.
+**Contract version:** 1.1 (Sprint 3, Issue 11). Implementation: Issue 11, branch `SP3-11-F18-reports`.
 **Shared rules:** [Sprint 3 README](README.md); category totals follow [F-15](F-15-category-summaries.md).
 
 ## Requirements
@@ -31,7 +31,7 @@ Out of scope: exports (PDF/CSV), forecasts, budgets, charts beyond a simple bar 
 | Parameter | Format | Required | Meaning |
 |---|---|---|---|
 | `from` | `YYYY-MM` | Yes | First month, inclusive |
-| `to` | `YYYY-MM` | Yes | Last month, inclusive; at most 24 months after `from` |
+| `to` | `YYYY-MM` | Yes | Last month, inclusive; the range may contain at most 24 months including both endpoints |
 
 Response 200:
 
@@ -70,7 +70,7 @@ No schema change. Shares the category-total query with F-15.
 
 On the Reports screen, above the category cards:
 
-- **Monthly report** card: month range inputs (From month, To month, labelled), **Apply**, and a table with Month, Income, Expenses and Net (money cells; negative net uses the minus sign and `negative` colour), plus a Total row.
+- **Monthly report** card: month range inputs (From month, To month, labelled), **Apply**, and a table with Month, Income, Expenses and Net (money cells; negative net uses the minus sign and `negative` colour), plus a Total row. It also shows the F-15 category totals returned for the selected month range, including archived-category labels.
 - A simple horizontal bar per month for expenses relative to the largest month (decorative, `aria-hidden`; the table carries the data).
 - Empty state when every month is zero: "No income or spending in these months."
 - Server 400 messages appear as an alert.
@@ -97,7 +97,7 @@ File `server/tests/f18-reports.api.test.ts` (API/DB) and `client/tests/sprint3-u
 | TEST-115 | API/DB | AC-112 | A month with expenses 500 and income 200 | `net` "-300". |
 | TEST-116 | API/DB | AC-113 | Transfers, borrowing, loans and repayments in the range | No change to any month. |
 | TEST-117 | API/DB | AC-114 | PATCH a 31 Oct expense to 1 Nov | Amount moves from October to November. |
-| TEST-118 | API/DB | AC-115 | `from=2026-13`, missing `to`, `from` after `to`, 25 months | 400 with exact messages. |
+| TEST-118 | API/DB | AC-115 | Invalid/missing/repeated month, reversed range, 24-month range, 25-month range | Exact 400 messages; 24 months accepted and 25 rejected. |
 | TEST-119 | API/DB | AC-116 | Another user's data; Administrator; no token | Excluded; 403; 401. |
 | TEST-120 | Client (RTL) | AC-117-UI | Mocked report with a negative month; empty reply; 400 reply | Table rows and totals; "−300.00"; empty text; alert. |
 
@@ -110,3 +110,4 @@ File `server/tests/f18-reports.api.test.ts` (API/DB) and `client/tests/sprint3-u
 | Version | Date | Change | Issue |
 |---|---|---|---|
 | 1.0 | 2026-11-29 | First contract. | 08 |
+| 1.1 | 2026-12-03 | Clarified the 24-month inclusive range limit; confirmed the detailed response shape (`expenses`, archived category flag) for implementation. | 11 |

@@ -1,0 +1,10 @@
+F-18 RED evidence
+Date: 2026-12-03 (local test run)
+Command: cd client; npm.cmd test -- --run tests/sprint3-ui.test.tsx
+
+Result before adding the monthly report card:
+  Test Files  1 failed (1)
+       Tests  1 failed | 6 passed (7)
+
+TEST-120 failed because the Reports screen had no accessible region named
+"Monthly report". Existing F-15 and Sprint 3 UI tests passed in that run.

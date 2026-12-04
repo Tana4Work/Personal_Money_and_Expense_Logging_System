@@ -11,10 +11,9 @@ WHAT THIS SCRIPT DOES
       1. GET /api/health      -> {"status": "ok"}
       2. GET /api/ready       -> {"db": "connected"}   (proves the DB works)
       3. GET /                -> HTML page (the built React app is served)
-      4. GET /api/categories  -> non-empty list (migration + seed worked)
-      5. OPTIONAL login test  -> login, /api/auth/me, logout. Runs only if BOTH
-         env vars SMOKE_EMAIL and SMOKE_PASSWORD are set (set both or neither).
-         The session is always logged out, even if a check fails.
+      4. Required login test -> login, /api/auth/me, /api/summaries, logout.
+         SMOKE_EMAIL and SMOKE_PASSWORD are both required. The session is always
+         logged out, even if a check fails.
 
 IMPORTANT
     Uses only the Python standard library (no pip install needed).
@@ -52,6 +51,11 @@ def request(base, path, data=None, token=None):
 
 
 def check(base):
+    # Login must be tested on every deployment; never silently skip it.
+    email, password = os.getenv('SMOKE_EMAIL'), os.getenv('SMOKE_PASSWORD')
+    if not email or not password:
+        raise RuntimeError('SMOKE_EMAIL and SMOKE_PASSWORD are required.')
+
     # --- Public checks (CHANGE ME: paths + predicates for your own API) -------
     for path, predicate in (
         ('/api/health', lambda b: json.loads(b).get('status') == 'ok'),
@@ -70,20 +74,21 @@ def check(base):
                 time.sleep(3)
         print('PASS ' + path)
 
-    # --- Optional login check (only when both credentials are provided) -------
-    email, password = os.getenv('SMOKE_EMAIL'), os.getenv('SMOKE_PASSWORD')
-    if bool(email) != bool(password):
-        raise RuntimeError('Set both SMOKE_EMAIL and SMOKE_PASSWORD, or neither.')
-    if not email:
-        print('SKIP login: optional smoke credentials not configured')
-        return
+    # --- Required authenticated checks ---------------------------------------
     token = None
     try:
         login = json.loads(request(base, '/api/auth/login', {'email': email, 'password': password}))
         token = login['token']
-        request(base, '/api/auth/me', token=token)
-        print('PASS login and authenticated /api/auth/me')
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError):
+        print('PASS login')
+        me = json.loads(request(base, '/api/auth/me', token=token))
+        if not isinstance(me, dict) or 'user' not in me:
+            raise ValueError('Unexpected current-user response')
+        print('PASS /api/auth/me')
+        summary = json.loads(request(base, '/api/summaries', token=token))
+        if not isinstance(summary, dict) or not {'income', 'expenses', 'loansGivenOutstanding', 'loansTakenOutstanding'}.issubset(summary):
+            raise ValueError('Unexpected financial summary response')
+        print('PASS /api/summaries')
+    except (urllib.error.URLError, TimeoutError, ValueError, KeyError, TypeError):
         raise RuntimeError('Login smoke check failed') from None
     finally:
         # Always end the session, even when a check above failed.

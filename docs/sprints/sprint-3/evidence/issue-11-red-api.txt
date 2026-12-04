@@ -1,0 +1,11 @@
+F-18 RED evidence
+Date: 2026-12-03 (local test run)
+Command: cd server; npm.cmd test -- tests/f18-reports.api.test.ts
+
+Result before adding the endpoint:
+  Test Files  1 failed (1)
+       Tests  5 failed (5)
+
+TEST-114 through TEST-119 each received HTTP 404 Not Found from
+/api/summaries/report instead of the expected report or validation response.
+This confirmed the F-18 API implementation was missing.
