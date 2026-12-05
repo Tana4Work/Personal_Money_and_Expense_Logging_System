@@ -108,10 +108,19 @@ export function duplicateLinesFrom(transaction: MoneyTransaction, activeAccountI
   });
 }
 
-function useFormState() {
+// Success texts, shared with the Record screen so a saved duplicate (which remounts the
+// screen) can show the same message as a normal save (F-17 AC-119-UI, UAT finding FUF-01).
+export const successMessages = {
+  payment: "Payment recorded successfully.",
+  receive: "Money received successfully.",
+  transfer: "Transfer recorded successfully.",
+  repay: "Repayment recorded successfully.",
+} as const;
+
+function useFormState(savedMessage = "") {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(savedMessage);
   return { busy, setBusy, error, setError, message, setMessage };
 }
 
@@ -122,9 +131,9 @@ function SubmitRow({ busy, label, editing, onCancel }: { busy: boolean; label: s
   </div>;
 }
 
-export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLines, draft }: FormProps<PaymentBody> & { initialLines?: Line[]; draft?: TransactionFormDraft }) {
+export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLines, draft, savedMessage }: FormProps<PaymentBody> & { initialLines?: Line[]; draft?: TransactionFormDraft; savedMessage?: string }) {
   const id = useId();
-  const state = useFormState();
+  const state = useFormState(savedMessage);
   const [amount, setAmount] = useState(draft?.totalAmount ?? editing?.totalAmount ?? "");
   const [date, setDate] = useState(draft?.date ?? calendarDate(editing?.transactionDate));
   const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? (editing?.sourceAccount ? String(editing.sourceAccount.id) : ""));
@@ -135,7 +144,7 @@ export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLine
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
     try {
       await onSubmit(withNote({ totalAmount: amount.trim(), date, sourceAccountId: Number(sourceAccountId), allocations: toAllocations(lines, amount) }, note));
-      if (!editing) { state.setMessage("Payment recorded successfully."); setAmount(""); setDate(""); setNote(""); setLines([newLine("EXPENSE")]); }
+      if (!editing) { state.setMessage(successMessages.payment); setAmount(""); setDate(""); setNote(""); setLines([newLine("EXPENSE")]); }
     } catch (reason) { state.setError(errorText(reason, "Unable to record payment.")); }
     finally { state.setBusy(false); }
   }
@@ -152,9 +161,9 @@ export function PaymentForm({ accounts, editing, onSubmit, onCancel, initialLine
   </form>;
 }
 
-export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLines, draft }: FormProps<ReceiveBody> & { initialLines?: Line[]; draft?: TransactionFormDraft }) {
+export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLines, draft, savedMessage }: FormProps<ReceiveBody> & { initialLines?: Line[]; draft?: TransactionFormDraft; savedMessage?: string }) {
   const id = useId();
-  const state = useFormState();
+  const state = useFormState(savedMessage);
   const [amount, setAmount] = useState(draft?.totalAmount ?? editing?.totalAmount ?? "");
   const [date, setDate] = useState(draft?.date ?? calendarDate(editing?.transactionDate));
   const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? (editing?.receivingAccount ? String(editing.receivingAccount.id) : ""));
@@ -165,7 +174,7 @@ export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLine
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
     try {
       await onSubmit(withNote({ totalAmount: amount.trim(), date, receivingAccountId: Number(receivingAccountId), allocations: toAllocations(lines, amount) }, note));
-      if (!editing) { state.setMessage("Money received successfully."); setAmount(""); setDate(""); setNote(""); setLines([newLine("INCOME")]); }
+      if (!editing) { state.setMessage(successMessages.receive); setAmount(""); setDate(""); setNote(""); setLines([newLine("INCOME")]); }
     } catch (reason) { state.setError(errorText(reason, "Unable to record received money.")); }
     finally { state.setBusy(false); }
   }
@@ -182,9 +191,9 @@ export function ReceiveForm({ accounts, editing, onSubmit, onCancel, initialLine
   </form>;
 }
 
-export function TransferForm({ accounts, onSubmit, draft }: { accounts: Account[]; onSubmit: (body: TransferBody) => Promise<void>; draft?: TransactionFormDraft }) {
+export function TransferForm({ accounts, onSubmit, draft, savedMessage }: { accounts: Account[]; onSubmit: (body: TransferBody) => Promise<void>; draft?: TransactionFormDraft; savedMessage?: string }) {
   const id = useId();
-  const state = useFormState();
+  const state = useFormState(savedMessage);
   const [amount, setAmount] = useState(draft?.totalAmount ?? ""); const [date, setDate] = useState(draft?.date ?? ""); const [note, setNote] = useState(draft?.note ?? "");
   const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? ""); const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? "");
   const cash = accounts.filter((account) => account.type === "CASH");
@@ -192,7 +201,7 @@ export function TransferForm({ accounts, onSubmit, draft }: { accounts: Account[
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
     try {
       await onSubmit(withNote({ totalAmount: amount.trim(), date, sourceAccountId: Number(sourceAccountId), receivingAccountId: Number(receivingAccountId) }, note));
-      state.setMessage("Transfer recorded successfully."); setAmount(""); setDate(""); setNote(""); setSourceAccountId(""); setReceivingAccountId("");
+      state.setMessage(successMessages.transfer); setAmount(""); setDate(""); setNote(""); setSourceAccountId(""); setReceivingAccountId("");
     } catch (reason) { state.setError(errorText(reason, "Unable to record transfer.")); }
     finally { state.setBusy(false); }
   }
@@ -209,16 +218,16 @@ export function TransferForm({ accounts, onSubmit, draft }: { accounts: Account[
   </form>;
 }
 
-export function RepayForm({ accounts, onSubmit, initialDestinationId = "", draft }: { accounts: Account[]; onSubmit: (body: RepaymentBody) => Promise<void>; initialDestinationId?: string; draft?: TransactionFormDraft }) {
+export function RepayForm({ accounts, onSubmit, initialDestinationId = "", draft, savedMessage }: { accounts: Account[]; onSubmit: (body: RepaymentBody) => Promise<void>; initialDestinationId?: string; draft?: TransactionFormDraft; savedMessage?: string }) {
   const id = useId();
-  const state = useFormState();
+  const state = useFormState(savedMessage);
   const [amount, setAmount] = useState(draft?.totalAmount ?? ""); const [date, setDate] = useState(draft?.date ?? ""); const [note, setNote] = useState(draft?.note ?? "");
   const [sourceAccountId, setSourceAccountId] = useState(draft?.sourceAccountId ?? ""); const [receivingAccountId, setReceivingAccountId] = useState(draft?.receivingAccountId ?? initialDestinationId);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); state.setBusy(true); state.setError(""); state.setMessage("");
     try {
       await onSubmit(withNote({ totalAmount: amount.trim(), date, sourceAccountId: Number(sourceAccountId), receivingAccountId: Number(receivingAccountId) }, note));
-      state.setMessage("Repayment recorded successfully."); setAmount(""); setDate(""); setNote("");
+      state.setMessage(successMessages.repay); setAmount(""); setDate(""); setNote("");
     } catch (reason) { state.setError(errorText(reason, "Unable to record repayment.")); }
     finally { state.setBusy(false); }
   }

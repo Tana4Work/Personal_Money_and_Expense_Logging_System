@@ -1,0 +1,30 @@
+# Issue 14 / GitHub Issue #99: final UAT finding FUF-01 (K-01) — RED evidence
+# Branch: SP3-14-fix/FUF-01-duplicate-saved-message
+# Test commit: 4bc218c (test(SP3-14): TEST-122 duplicate save shows success message (RED))
+# Date: 2026-12-05
+
+## Finding
+CPMS final UAT on v3.0.0-rc, UAT-11 step 6: after saving a duplicated transaction the Record
+screen returned to an empty form without the green success message. The transaction itself was
+saved correctly. Severity proposed by CPMS: Minor. Disclosed before testing as K-01.
+
+## Root cause
+App renders RecordScreen with key "duplicate-<id>" while a draft is open. On a successful save,
+onDuplicateComplete() clears the draft, the key changes to "record", and React remounts the
+screen. The success message lives in the form's own state, so it is discarded with the old screen.
+
+## Client RED run
+Command: npm --prefix client test -- tests/sprint3-ui.test.tsx
+
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 496ms
+   ✓ Sprint 3 UI > TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI) 363ms
+   ✓ Sprint 3 UI > TEST-108/109 duplicates a transaction as an editable draft, supports details and cancel, then saves once (AC-105-UI/106-UI) 416ms
+   ✓ Sprint 3 UI > TEST-108 maps transfers and repayments to their matching Record tabs 380ms
+   × Sprint 3 UI > TEST-122 shows the success message after a duplicate is saved and clears it on leaving Record (AC-119-UI, FUF-01) 1169ms
+     → Unable to find an element with the text: Payment recorded successfully.. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+
+TEST-122 fails at the first message check: the payment POST was sent (one call recorded), but
+"Payment recorded successfully." is not on screen. The other Sprint 3 UI tests still pass.
