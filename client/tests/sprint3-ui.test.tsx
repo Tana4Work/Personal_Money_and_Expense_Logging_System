@@ -452,6 +452,9 @@ describe("Sprint 3 UI", () => {
     await waitFor(() => expect(calls.filter((call) => call.method === "POST" && call.url.pathname === "/api/transactions/transfer")).toHaveLength(1));
     expect(await screen.findByText("Transfer recorded successfully.")).toBeInTheDocument();
     expect(screen.queryByText(/^Duplicating a transaction from/)).not.toBeInTheDocument();
+    await actor.click(screen.getByRole("tab", { name: "Payment" }));
+    await actor.click(screen.getByRole("tab", { name: "Transfer" }));
+    expect(screen.queryByText("Transfer recorded successfully.")).not.toBeInTheDocument();
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
     await actor.click(nav.getByRole("button", { name: "Overview" }));

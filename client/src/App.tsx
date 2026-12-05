@@ -39,6 +39,8 @@ export default function App() {
   const [screen, setScreen] = useState<ScreenName>("Overview");
   const [loanIntent, setLoanIntent] = useState<LoanIntent | null>(null);
   const [duplicateTransaction, setDuplicateTransaction] = useState<MoneyTransaction | null>(null);
+  // Success text of a saved duplicate, shown by the fresh Record form (F-17 AC-119-UI, FUF-01).
+  const [recordMessage, setRecordMessage] = useState("");
   const [showArchived, setShowArchivedState] = useState(false);
   const showArchivedRef = useRef(false);
 
@@ -96,7 +98,7 @@ export default function App() {
     finally {
       sessionStorage.removeItem(SESSION_TOKEN_KEY); setToken(null); setUser(null); setAccounts([]); setBalances({ accounts: [] });
       setSummary({ income: "0", expenses: "0" }); setTransactions([]); setUsers([]); setScreen("Overview"); setLoanIntent(null);
-      showArchivedRef.current = false; setShowArchivedState(false); setDuplicateTransaction(null); setBusy(false);
+      showArchivedRef.current = false; setShowArchivedState(false); setDuplicateTransaction(null); setRecordMessage(""); setBusy(false);
     }
   }
 
@@ -138,10 +140,10 @@ export default function App() {
   async function beginDuplicate(transactionId: number) {
     if (!token) return;
     const original = await getTransaction(token, transactionId);
-    setError(""); setLoanIntent(null); setDuplicateTransaction(original); setScreen("Record");
+    setError(""); setLoanIntent(null); setRecordMessage(""); setDuplicateTransaction(original); setScreen("Record");
   }
 
-  function navigate(next: ScreenName) { setLoanIntent(null); setDuplicateTransaction(null); setScreen(next); }
+  function navigate(next: ScreenName) { setLoanIntent(null); setDuplicateTransaction(null); setRecordMessage(""); setScreen(next); }
 
   if (restoringSession) return <main className="container py-4"><p role="status">Restoring your session…</p></main>;
   if (!user || !token) return <SignIn busy={busy} error={error} onSubmit={signIn} themeToggle={<ThemeToggle theme={theme} onToggle={toggleTheme} className="login-theme-toggle" />} />;
@@ -168,8 +170,9 @@ export default function App() {
         : screen === "Accounts" ? <Accounts accounts={accounts} balances={balances} showArchived={showArchived} actions={accountActions} />
         : screen === "Record" ? <RecordScreen key={duplicateTransaction ? `duplicate-${duplicateTransaction.id}` : loanIntent ? `${loanIntent.tab}-${loanIntent.accountId}` : "record"}
           accounts={accounts} actions={recordActions} intent={loanIntent} duplicate={duplicateTransaction}
-          onDuplicateCancel={() => setDuplicateTransaction(null)} onDuplicateComplete={() => setDuplicateTransaction(null)} />
-        : screen === "Loans" ? <Loans accounts={accounts} balances={balances} onAddAccount={() => navigate("Accounts")} onRecord={(intent) => { setLoanIntent(intent); setScreen("Record"); }} />
+          savedMessage={recordMessage}
+          onDuplicateCancel={() => setDuplicateTransaction(null)} onDuplicateComplete={(message) => { setRecordMessage(message); setDuplicateTransaction(null); }} />
+        : screen === "Loans" ? <Loans accounts={accounts} balances={balances} onAddAccount={() => navigate("Accounts")} onRecord={(intent) => { setLoanIntent(intent); setRecordMessage(""); setScreen("Record"); }} />
         : screen === "Reports" ? <Reports loadCategories={loadCategories} loadMonthlyReport={loadMonthlyReport} />
         : <History accounts={accounts} actions={historyActions} onRecord={() => navigate("Record")} onDuplicate={beginDuplicate} />}
     </main>

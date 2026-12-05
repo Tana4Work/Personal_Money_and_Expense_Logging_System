@@ -1,6 +1,6 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import type { Account, MoneyTransaction, PaymentBody, ReceiveBody, RepaymentBody, TransferBody } from "../api.js";
-import { duplicateLinesFrom, PaymentForm, ReceiveForm, RepayForm, TransferForm, repaymentLine, usableAccounts, type TransactionFormDraft } from "../components/forms.js";
+import { duplicateLinesFrom, PaymentForm, ReceiveForm, RepayForm, TransferForm, repaymentLine, successMessages, usableAccounts, type TransactionFormDraft } from "../components/forms.js";
 import { calendarDate } from "../format.js";
 import type { LoanIntent } from "./Loans.js";
 
@@ -33,12 +33,19 @@ function todayDate() {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 }
 
-export function RecordScreen({ accounts, actions, intent, duplicate, onDuplicateCancel, onDuplicateComplete }: {
+export function RecordScreen({ accounts, actions, intent, duplicate, onDuplicateCancel, onDuplicateComplete, savedMessage }: {
   accounts: Account[]; actions: RecordActions; intent?: LoanIntent | null; duplicate?: MoneyTransaction | null;
-  onDuplicateCancel: () => void; onDuplicateComplete: () => void;
+  onDuplicateCancel: () => void;
+  // Called after a duplicate is saved, with the success text. Closing the draft remounts this screen,
+  // so App passes the text back as savedMessage and the new, empty form shows it (AC-119-UI).
+  onDuplicateComplete: (message: string) => void;
+  savedMessage?: string;
 }) {
   const id = useId();
-  const [tab, setTab] = useState<Tab>(() => duplicate ? duplicateTab(duplicate) : intent?.tab ?? "Payment");
+  const [tab, setTabState] = useState<Tab>(() => duplicate ? duplicateTab(duplicate) : intent?.tab ?? "Payment");
+  // The saved-duplicate message belongs to the tab that was just saved; switching tabs drops it.
+  const [carriedMessage, setCarriedMessage] = useState(savedMessage ?? "");
+  const setTab = (next: Tab) => { if (next !== tab) setCarriedMessage(""); setTabState(next); };
   const usable = usableAccounts(accounts);
   const activeAccountIds = new Set(accounts.filter((account) => !account.archivedAt).map((account) => account.id));
   const activeId = (account: MoneyTransaction["sourceAccount"]) => account && activeAccountIds.has(account.id) ? String(account.id) : "";
@@ -74,12 +81,12 @@ export function RecordScreen({ accounts, actions, intent, duplicate, onDuplicate
           tabIndex={tab === name ? 0 : -1} className={tab === name ? "active" : undefined} onClick={() => setTab(name)} onKeyDown={onKeyDown}>{name}</button>)}
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`}>
-        {tab === "Payment" && <PaymentForm accounts={usable} draft={draft} onSubmit={async (body) => { await actions.payment(body); if (duplicate) onDuplicateComplete(); }} />}
-        {tab === "Receive" && <ReceiveForm accounts={usable} draft={draft} onSubmit={async (body) => { await actions.receive(body); if (duplicate) onDuplicateComplete(); }} initialLines={intent?.tab === "Receive" ? repaymentLine(intent.accountId) : undefined} />}
+        {tab === "Payment" && <PaymentForm accounts={usable} draft={draft} savedMessage={carriedMessage} onSubmit={async (body) => { await actions.payment(body); if (duplicate) onDuplicateComplete(successMessages.payment); }} />}
+        {tab === "Receive" && <ReceiveForm accounts={usable} draft={draft} savedMessage={carriedMessage} onSubmit={async (body) => { await actions.receive(body); if (duplicate) onDuplicateComplete(successMessages.receive); }} initialLines={intent?.tab === "Receive" ? repaymentLine(intent.accountId) : undefined} />}
         {tab === "Transfer" && (transferNeedsAllocationEditor
-          ? <PaymentForm accounts={usable} draft={draft} onSubmit={async (body) => { await actions.payment(body); if (duplicate) onDuplicateComplete(); }} />
-          : <TransferForm accounts={usable} draft={draft} onSubmit={async (body) => { await actions.transfer(body); if (duplicate) onDuplicateComplete(); }} />)}
-        {tab === "Repay" && <RepayForm accounts={usable} draft={draft} onSubmit={async (body) => { await actions.repay(body); if (duplicate) onDuplicateComplete(); }} initialDestinationId={intent?.tab === "Repay" ? String(intent.accountId) : ""} />}
+          ? <PaymentForm accounts={usable} draft={draft} savedMessage={carriedMessage} onSubmit={async (body) => { await actions.payment(body); if (duplicate) onDuplicateComplete(successMessages.payment); }} />
+          : <TransferForm accounts={usable} draft={draft} savedMessage={carriedMessage} onSubmit={async (body) => { await actions.transfer(body); if (duplicate) onDuplicateComplete(successMessages.transfer); }} />)}
+        {tab === "Repay" && <RepayForm accounts={usable} draft={draft} savedMessage={carriedMessage} onSubmit={async (body) => { await actions.repay(body); if (duplicate) onDuplicateComplete(successMessages.repay); }} initialDestinationId={intent?.tab === "Repay" ? String(intent.accountId) : ""} />}
       </div>
     </div>
   </section>;
