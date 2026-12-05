@@ -1,6 +1,6 @@
 # F-17 Duplicate a Transaction as an Editable Draft
 
-**Contract version:** 1.0 (Sprint 3, Issue 08). Implementation: Issue 10, branch `SP3-10-F17-duplicate-draft`.
+**Contract version:** 1.1 (Sprint 3, Issue 08; AC-119-UI added after final UAT finding FUF-01). Implementation: Issue 10, branch `SP3-10-F17-duplicate-draft`.
 **Shared rules:** [Sprint 3 README](README.md) and [Sprint 2 README](../sprint-2/README.md) §2 (allocation matrix), §4 (BR-12), §5.
 **Depends on:** F-13 (forms reused for editing), F-16 (Duplicate from Favorites).
 
@@ -50,6 +50,7 @@ No schema change.
 - **Duplicate** button (copy icon, label "Duplicate <date> <amount>") on History rows, in transaction details and in the Favorites list.
 - The draft banner uses the `info` notice style and has a **Cancel duplicate** button.
 - All fields stay editable; validation and server errors behave as for a new transaction.
+- After a successful save the banner closes, the form is empty, and the same green success message as a new transaction is shown (for example "Payment recorded successfully."). The message clears on the next submit or when the user leaves the Record screen.
 
 ## Acceptance criteria
 
@@ -61,6 +62,7 @@ No schema change.
 | AC-108 | Saving a duplicate creates a second transaction with a new ID; the original row and its lines are unchanged, and balances change by the new amount only. |
 | AC-109 | A duplicate that would make a Cash balance negative is rejected (BR-12) and nothing is written. |
 | AC-110 | Duplicating another user's transaction is impossible: reading it returns 403, and saving with their account IDs returns 403. |
+| AC-119-UI | After a duplicate is saved, the banner closes, the form is empty and the matching success message is shown; it is gone after leaving and reopening Record. |
 
 ## Test specification
 
@@ -74,13 +76,15 @@ Client tests in `client/tests/sprint3-ui.test.tsx`; API/DB tests in `server/test
 | TEST-111 | API/DB | AC-108 | Read a payment, POST the same body with a new date | 201 with a new ID; original row and lines byte-for-byte unchanged; balance lowered once by the amount. |
 | TEST-112 | API/DB | AC-109 | Duplicate a 500 bank payment when the bank holds 400 | 400 `"Insufficient balance in the source cash account."`; counts unchanged. |
 | TEST-113 | API/DB | AC-110 | User B reads A's transaction; B posts with A's account IDs | 403; 403 and nothing written. |
+| TEST-122 | Client (RTL) | AC-119-UI | Duplicate a payment and save; duplicate a transfer and save; leave Record and return | "Payment recorded successfully." then "Transfer recorded successfully." with no banner and an empty form; no message after returning. |
 
 ## Definition of Done
 
-[Sprint 3 Definition of Done](README.md#6-sprint-3-definition-of-done). TEST-108 to TEST-113 pass.
+[Sprint 3 Definition of Done](README.md#6-sprint-3-definition-of-done). TEST-108 to TEST-113 and TEST-122 pass.
 
 ## Version history
 
 | Version | Date | Change | Issue |
 |---|---|---|---|
 | 1.0 | 2026-11-29 | First contract. | 08 |
+| 1.1 | 2026-12-05 | AC-119-UI and TEST-122: show the success message after saving a duplicate (final UAT finding FUF-01, disclosed as K-01). | 14 |

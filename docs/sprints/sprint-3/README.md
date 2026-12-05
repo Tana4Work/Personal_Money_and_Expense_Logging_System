@@ -11,7 +11,7 @@ Sprint 3 completes the baseline: category summaries, favourites, Duplicate and r
 |---|---|---|---|---|---|
 | F-15 Category spending summaries | [F-15](F-15-category-summaries.md) | 08 `SP3-08-F15-contracts-category-summaries` | Tana → Thanaphon | AC-90–AC-97 | TEST-93–TEST-100 |
 | F-16 Favorite transactions and favorites list | [F-16](F-16-favorites.md) | 09 `SP3-09-F16-favorites` | Thanaphon → Tana (proposed) | AC-98–AC-104 | TEST-101–TEST-107 |
-| F-17 Duplicate a transaction as an editable draft | [F-17](F-17-duplicate-draft.md) | 10 `SP3-10-F17-duplicate-draft` | Thanaphon → Tana (proposed) | AC-105–AC-110 | TEST-108–TEST-113 |
+| F-17 Duplicate a transaction as an editable draft | [F-17](F-17-duplicate-draft.md) | 10 `SP3-10-F17-duplicate-draft` | Thanaphon → Tana (proposed) | AC-105–AC-110, AC-119-UI | TEST-108–TEST-113, TEST-122 |
 | F-18 Income and expense reports | [F-18](F-18-reports.md) | 11 `SP3-11-F18-reports` | Tana → Thanaphon | AC-111–AC-117 | TEST-114–TEST-120 |
 
 Unlike Sprint 2, each feature delivers its own UI in the same branch (the PMELS Charcoal design system is already in place). UI criteria end in `-UI` and are tested in `client/tests/sprint3-ui.test.tsx`.
