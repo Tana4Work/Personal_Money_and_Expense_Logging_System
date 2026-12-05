@@ -1,0 +1,51 @@
+# Issue 14 / GitHub Issue #99: final UAT finding FUF-01 (K-01) — GREEN evidence
+# Branch: SP3-14-fix/FUF-01-duplicate-saved-message
+# Fix commit: fafb852 (fix(SP3-14): show success message after saving a duplicate (GREEN))
+# Date: 2026-12-05
+
+## Change
+- client/src/App.tsx: keeps the success text of a saved duplicate (recordMessage) and passes it to
+  the fresh RecordScreen. Cleared when a new duplicate starts, on Loans → Record, on navigation
+  and on sign-out.
+- client/src/screens/Record.tsx: onDuplicateComplete(message) now reports the text; the screen
+  hands it to the active form once and drops it on a tab change.
+- client/src/components/forms.tsx: success texts moved to one shared successMessages object;
+  each form can start with a saved message, which its next submit clears as before.
+- No server or API change.
+
+## Client full run (npm --prefix client test)
+ ✓ tests/sprint3-ui.test.tsx (8 tests) 2351ms
+   ✓ Sprint 3 UI > TEST-100 shows category spending and income for the chosen range on the Reports screen (AC-97-UI) 419ms
+   ✓ Sprint 3 UI > TEST-107 toggles favourites in History, lists them on the Favorites tab and reverts on a server error (AC-104-UI) 348ms
+   ✓ Sprint 3 UI > TEST-108/109 duplicates a transaction as an editable draft, supports details and cancel, then saves once (AC-105-UI/106-UI) 373ms
+   ✓ Sprint 3 UI > TEST-108 maps transfers and repayments to their matching Record tabs 372ms
+   ✓ Sprint 3 UI > TEST-122 shows the success message after a duplicate is saved and clears it on leaving Record (AC-119-UI, FUF-01) 384ms
+ ✓ tests/App.test.tsx (10 tests) 2716ms
+   ✓ authentication and account UI > logs in, saves an opening bank balance and date, and logs out 578ms
+   ✓ authentication and account UI > records received salary and refreshes financial history 405ms
+   ✓ authentication and account UI > records a split credit-card purchase and refreshes expense history 508ms
+   ✓ authentication and account UI > records a credit-card repayment and refreshes the overview 345ms
+   ✓ authentication and account UI > TEST-31 displays the server's insufficient-balance repayment message 302ms
+ ✓ tests/sprint2-ui.test.tsx (9 tests) 3382ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > shows the main navigation for a USER and switches screens without extra requests 392ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-41 creates, renames, archives and deletes accounts and shows the server's 409 message (AC-48-UI) 844ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-90 edits a transaction from History, confirms deletes, and shows server rejections (AC-82-UI) 342ms
+   ✓ Sprint 2 UI (PMELS Charcoal) > TEST-91 builds search filters, pages results and shows the empty state (AC-89-UI) 966ms
+ ✓ tests/theme-ui.test.tsx (1 test) 188ms
+ Test Files  4 passed (4)
+      Tests  28 passed (28)
+
+TEST-122 now passes. While making it GREEN, one check was added to TEST-122: switching to
+another Record tab and back no longer shows the earlier message.
+
+## Client production build (npm --prefix client run build: tsc && vite build)
+✓ built in 2.26s
+
+## Server full run (npm --prefix server test), unchanged by this fix
+ Test Files  22 passed (22)
+      Tests  112 passed (112)
+
+## Manual check (local build of this commit, Chrome 1024x640)
+UAT-11 steps re-run with a new user: duplicate "Morning coffee" 120.00, change to 130, Record
+payment. Result: green "Payment recorded successfully.", duplicate banner gone, empty form;
+History 2 transactions; Overview Expenses 250.00. Screenshot: issue-14-screens/fuf-01-after-fix.png
