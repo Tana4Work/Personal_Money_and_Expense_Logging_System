@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App.js";
 
 // Sprint 3 UI acceptance criteria (docs/sprints/sprint-3/). TEST-100 AC-97-UI (F-15 Reports screen),
-// TEST-107 AC-104-UI (F-16 favourites in History), TEST-108 to TEST-110 (F-17 duplicate drafts).
+// TEST-107 AC-104-UI (F-16 favourites in History), TEST-108 to TEST-110 (F-17 duplicate drafts),
+// TEST-122 AC-119-UI (F-17 success message after saving a duplicate; final UAT finding FUF-01).
 
 type Json = Record<string, unknown> | unknown[] | null;
 type Route = { method: string; path: string | RegExp; reply: (body: any, url: URL) => { status?: number; body?: Json } };
@@ -406,5 +407,58 @@ describe("Sprint 3 UI", () => {
     const lineAccount = await screen.findByLabelText("Line 1 account");
     expect(lineAccount).toHaveValue("");
     expect(within(lineAccount).getByRole("option", { name: "Choose an account (the original is archived)." })).toBeInTheDocument();
+  });
+
+  it("TEST-122 shows the success message after a duplicate is saved and clears it on leaving Record (AC-119-UI, FUF-01)", async () => {
+    const ref = (id: number, name: string, type: string, subtype: string) => ({ id, name, type, subtype });
+    const payment = {
+      id: 87, formType: "PAYMENT_OR_CHARGE", totalAmount: "120", transactionDate: "2026-12-02T00:00:00.000Z",
+      createdAt: "2026-12-02T01:00:00.000Z", updatedAt: "2026-12-02T01:00:00.000Z", note: "Morning coffee",
+      isFavorite: true, favoritedAt: "2026-12-02T02:00:00.000Z",
+      sourceAccount: ref(1, "Bank", "CASH", "BANK"), receivingAccount: null,
+      allocations: [{ id: 871, allocationType: "EXPENSE", amount: "120", account: ref(6, "Dining", "EXPENSE", "OTHER") }],
+    };
+    const transfer = {
+      id: 88, formType: "PAYMENT_OR_CHARGE", totalAmount: "300", transactionDate: "2026-12-03T00:00:00.000Z",
+      createdAt: "2026-12-03T01:00:00.000Z", updatedAt: "2026-12-03T01:00:00.000Z", note: null,
+      isFavorite: false, favoritedAt: null,
+      sourceAccount: ref(1, "Bank", "CASH", "BANK"), receivingAccount: null,
+      allocations: [{ id: 881, allocationType: "TRANSFER", amount: "300", account: ref(2, "Wallet", "CASH", "WALLET") }],
+    };
+    const calls = mockApi([
+      { method: "GET", path: "/api/transactions/search", reply: () => ({ body: { items: [transfer, payment], page: 1, pageSize: 20, total: 2 } }) },
+      { method: "GET", path: "/api/transactions/87", reply: () => ({ body: payment }) },
+      { method: "GET", path: "/api/transactions/88", reply: () => ({ body: transfer }) },
+      { method: "POST", path: "/api/transactions/payment", reply: (body) => ({ status: 201, body: { ...payment, id: 91, totalAmount: body.totalAmount, isFavorite: false } }) },
+      { method: "POST", path: "/api/transactions/transfer", reply: (body) => ({ status: 201, body: { ...transfer, id: 92, totalAmount: body.totalAmount } }) },
+    ]);
+    const actor = await startSignedIn();
+
+    await go(actor, "History");
+    await actor.click(await screen.findByRole("button", { name: "Duplicate 2026-12-02 120.00" }));
+    fireEvent.change(await screen.findByLabelText("Payment total amount"), { target: { value: "130" } });
+    fireEvent.change(screen.getByLabelText("Line 1 amount"), { target: { value: "130" } });
+    await actor.click(screen.getByRole("button", { name: "Record payment" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST" && call.url.pathname === "/api/transactions/payment")).toHaveLength(1));
+    expect(await screen.findByText("Payment recorded successfully.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Duplicating a transaction from/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Payment total amount")).toHaveValue("");
+
+    await go(actor, "History");
+    await actor.click(await screen.findByRole("button", { name: "Duplicate 2026-12-03 300.00" }));
+    expect(await screen.findByRole("tab", { name: "Transfer", selected: true })).toBeInTheDocument();
+    expect(screen.queryByText("Payment recorded successfully.")).not.toBeInTheDocument();
+    await actor.click(screen.getByRole("button", { name: "Record transfer" }));
+    await waitFor(() => expect(calls.filter((call) => call.method === "POST" && call.url.pathname === "/api/transactions/transfer")).toHaveLength(1));
+    expect(await screen.findByText("Transfer recorded successfully.")).toBeInTheDocument();
+    expect(screen.queryByText(/^Duplicating a transaction from/)).not.toBeInTheDocument();
+
+    const nav = within(screen.getByRole("navigation", { name: "Main" }));
+    await actor.click(nav.getByRole("button", { name: "Overview" }));
+    await screen.findByRole("heading", { level: 1, name: "Welcome, Demo User" });
+    await actor.click(nav.getByRole("button", { name: "Record" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Record a transaction" })).toBeInTheDocument();
+    expect(screen.queryByText("Transfer recorded successfully.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Payment recorded successfully.")).not.toBeInTheDocument();
   });
 });
